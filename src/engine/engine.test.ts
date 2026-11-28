@@ -1,24 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { parseLevel, run } from './interpreter';
-import { WIESE } from './levels';
+import { flatten, parseLevel, run, slotsUsed } from './interpreter';
+import { ALL_LEVELS, START, WALD, WIESE } from './levels';
 import { solve } from './solver';
+import { LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, isLoop, type Block } from './types';
 
-describe('Level der Blumenwiese', () => {
-  for (const def of WIESE) {
-    it(`${def.id} ist mit den erlaubten Karten lösbar`, () => {
+describe('alle Level', () => {
+  for (const def of ALL_LEVELS) {
+    it(`${def.id} lässt sich einlesen und ist lösbar`, () => {
       const lvl = parseLevel(def);
-      const sol = solve(lvl);
-      expect(sol).not.toBeNull();
-      expect(sol!.length).toBeLessThanOrEqual(def.slots);
-      expect(run(lvl, sol!).outcome).toBe('success');
+      if (def.solution) {
+        expect(slotsUsed(def.solution)).toBeLessThanOrEqual(def.slots);
+        for (const b of def.solution) {
+          if (isLoop(b)) {
+            expect(b.repeat).toBeGreaterThanOrEqual(LOOP_MIN);
+            expect(b.repeat).toBeLessThanOrEqual(LOOP_MAX);
+            expect(b.body.length).toBeLessThanOrEqual(LOOP_BODY_MAX);
+          } else {
+            expect(def.palette).toContain(b);
+          }
+        }
+        expect(run(lvl, def.solution).outcome).toBe('success');
+      } else {
+        const sol = solve(lvl);
+        expect(sol).not.toBeNull();
+        expect(run(lvl, sol!).outcome).toBe('success');
+      }
     });
   }
 
+  it('Level-IDs sind eindeutig', () => {
+    const ids = ALL_LEVELS.map((d) => d.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('Welt 0', () => {
+  it('alle Level sind im Sofort-Modus', () => {
+    expect(START.every((d) => d.mode === 'direct')).toBe(true);
+  });
+});
+
+describe('Blumenwiese', () => {
   it('wiese-5 startet mit einem Käfer, der gegen den Baum fliegt', () => {
     const def = WIESE.find((d) => d.id === 'wiese-5')!;
     const res = run(parseLevel(def), def.prefilled!);
     expect(res.outcome).toBe('bump');
-    expect(res.errorIndex).toBe(1);
+    expect(res.errorRef).toEqual({ i: 1 });
   });
 
   it('wiese-5 lässt sich durch Tauschen von zwei Teilen reparieren', () => {
@@ -30,13 +57,28 @@ describe('Level der Blumenwiese', () => {
   });
 });
 
+describe('Glühwald', () => {
+  it('ohne Wiederhole-Karte passt die Lösung nicht in die Raupe', () => {
+    for (const def of WALD) {
+      const sol = solve(parseLevel(def), 40);
+      expect(sol, def.id).not.toBeNull();
+      expect(sol!.length, def.id).toBeGreaterThan(def.slots);
+    }
+  });
+
+  it('wald-6 hört mit der vorgelegten Raupe zu früh auf', () => {
+    const def = WALD.find((d) => d.id === 'wald-6')!;
+    expect(run(parseLevel(def), def.prefilled!).outcome).toBe('unfinished');
+  });
+});
+
 describe('Interpreter', () => {
-  const lvl = parseLevel({ id: 't', map: ['SL', 'T.'], palette: [], slots: 5, intro: '' });
+  const lvl = parseLevel({ id: 't', map: ['SLL', 'T..'], palette: [], slots: 5, intro: '' });
 
   it('hält beim Anstoßen an und merkt sich das Raupenteil', () => {
     const res = run(lvl, ['down', 'right', 'light']);
     expect(res.outcome).toBe('bump');
-    expect(res.errorIndex).toBe(0);
+    expect(res.errorRef).toEqual({ i: 0 });
     expect(res.events).toHaveLength(1);
   });
 
@@ -45,12 +87,31 @@ describe('Interpreter', () => {
   });
 
   it('Stern ohne Laterne verpufft, das Programm läuft weiter', () => {
-    const res = run(lvl, ['light', 'right', 'light']);
-    expect(res.events.map((e) => e.kind)).toEqual(['fizzle', 'move', 'light']);
+    const res = run(lvl, ['light', 'right', 'light', 'right', 'light']);
+    expect(res.events.map((e) => e.kind)).toEqual(['fizzle', 'move', 'light', 'move', 'light']);
     expect(res.outcome).toBe('success');
   });
 
   it('ohne angezündete Laterne ist das Level unfertig', () => {
     expect(run(lvl, ['right']).outcome).toBe('unfinished');
+  });
+
+  it('Wiederhole-Karte führt ihren Inhalt mehrmals aus', () => {
+    const prog: Block[] = [{ repeat: 2, body: ['right', 'light'] }];
+    expect(flatten(prog).map((s) => s.ref)).toEqual([{ i: 0, j: 0 }, { i: 0, j: 1 }, { i: 0, j: 0 }, { i: 0, j: 1 }]);
+    expect(run(lvl, prog).outcome).toBe('success');
+    expect(slotsUsed(prog)).toBe(3);
+  });
+
+  it('Anstoßen in einer Wiederhole-Karte zeigt auf die Karte darin', () => {
+    const res = run(lvl, [{ repeat: 3, body: ['right'] }]);
+    expect(res.outcome).toBe('bump');
+    expect(res.errorRef).toEqual({ i: 0, j: 0 });
+  });
+
+  it('Sofort-Modus: weiterspielen ab aktueller Position', () => {
+    const first = run(lvl, ['right']);
+    const second = run(lvl, ['light'], { pos: first.pos, lit: first.lit });
+    expect(second.events[0].kind).toBe('light');
   });
 });

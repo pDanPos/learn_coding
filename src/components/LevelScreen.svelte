@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { P } from '../lib/phrases';
   import { onDestroy } from 'svelte';
-  import { parseLevel, run } from '../engine/interpreter';
+  import { parseLevel, run, slotsUsed, type StepEvent } from '../engine/interpreter';
   import { pathOf, solve } from '../engine/solver';
-  import type { Command, LevelDef, Pos } from '../engine/types';
+  import { isLoop, LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, type Block, type Card, type LevelDef, type Loop, type Pos, type Ref } from '../engine/types';
+  import { P } from '../lib/phrases';
   import { sfx } from '../lib/sound';
   import { speak } from '../lib/speech';
   import { save, type Profile } from '../lib/store.svelte';
@@ -25,11 +25,15 @@
   // svelte-ignore state_referenced_locally
   const level = parseLevel(def);
   // svelte-ignore state_referenced_locally
-  let program: Command[] = $state([...(def.prefilled ?? [])]);
-  let selected = $state(-1);
+  const direct = def.mode === 'direct';
+  const copy = (prog: Block[]): Block[] => prog.map((b) => (isLoop(b) ? { repeat: b.repeat, body: [...b.body] } : b));
+  // svelte-ignore state_referenced_locally
+  let program: Block[] = $state(copy(def.prefilled ?? []));
+  /** Ausgewähltes Raupenteil; eine ausgewählte Wiederhole-Karte ({ i }) nimmt neue Karten auf */
+  let selected: Ref | null = $state(null);
   let running = $state(false);
-  let active = $state(-1);
-  let errorIdx = $state(-1);
+  let active: Ref | null = $state(null);
+  let errorRef: Ref | null = $state(null);
   let pos: Pos = $state({ ...level.start });
   let lit: boolean[] = $state(level.lanterns.map(() => false));
   let bumping = $state(false);
@@ -44,6 +48,7 @@
   onDestroy(() => (cancelled = true));
 
   let best = $derived(profile.stars[def.id] ?? 0);
+  let used = $derived(slotsUsed(program));
 
   const say = (t: string) => speak(t, profile);
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -51,94 +56,174 @@
   function resetBoard() {
     pos = { ...level.start };
     lit = level.lanterns.map(() => false);
-    errorIdx = -1;
+    errorRef = null;
   }
 
-  function tapCard(cmd: Command) {
+  /** Ist gerade eine Wiederhole-Karte geöffnet (nimmt Karten auf)? */
+  function openLoop(): number {
+    if (selected && selected.j === undefined && isLoop(program[selected.i])) return selected.i;
+    return -1;
+  }
+
+  function tapCard(card: Card) {
     if (running) return;
     sfx.tap();
+    if (direct) {
+      if (card !== 'loop') void stepDirect(card);
+      return;
+    }
     resetBoard();
-    if (selected >= 0) {
-      program[selected] = cmd;
-      selected = -1;
-    } else if (program.length < def.slots) {
-      program.push(cmd);
+    const loopIdx = openLoop();
+
+    if (card === 'loop') {
+      if (loopIdx >= 0 || (selected && selected.j !== undefined)) {
+        say(P.noLoopInLoop);
+        return;
+      }
+      if (selected) {
+        // einfache Karte durch Wiederhole-Karte ersetzen
+        program[selected.i] = { repeat: LOOP_MIN, body: [] };
+        selected = { i: selected.i };
+        say(P.loopAdded);
+        return;
+      }
+      if (used >= def.slots) return say(P.full);
+      program.push({ repeat: LOOP_MIN, body: [] });
+      selected = { i: program.length - 1 };
+      say(P.loopAdded);
+      return;
+    }
+
+    if (loopIdx >= 0) {
+      const loop = program[loopIdx] as Loop;
+      if (loop.body.length >= LOOP_BODY_MAX) return say(P.loopFull);
+      if (used >= def.slots) return say(P.full);
+      loop.body.push(card);
+      return;
+    }
+    if (selected) {
+      const b = program[selected.i];
+      if (selected.j !== undefined && isLoop(b)) b.body[selected.j] = card;
+      else program[selected.i] = card;
+      selected = null;
+      return;
+    }
+    if (used >= def.slots) return say(P.full);
+    program.push(card);
+  }
+
+  function selectSeg(r: Ref) {
+    if (running || direct) return;
+    sfx.tap();
+    const same = selected && selected.i === r.i && selected.j === r.j;
+    selected = same ? null : r;
+  }
+
+  function removeSeg(r: Ref) {
+    if (running) return;
+    sfx.tap();
+    const b = program[r.i];
+    if (r.j !== undefined && isLoop(b)) b.body.splice(r.j, 1);
+    else program.splice(r.i, 1);
+    selected = r.j !== undefined ? { i: r.i } : null;
+    resetBoard();
+  }
+
+  function cycleCount(i: number) {
+    if (running) return;
+    const b = program[i];
+    if (!isLoop(b)) return;
+    sfx.tap();
+    b.repeat = b.repeat >= LOOP_MAX ? LOOP_MIN : b.repeat + 1;
+    resetBoard();
+  }
+
+  async function animate(ev: StepEvent) {
+    active = ev.ref;
+    await sleep(120);
+    if (ev.kind === 'move') {
+      pos = ev.to;
+      sfx.move();
+      await sleep(450);
+    } else if (ev.kind === 'light') {
+      lit[ev.lantern] = true;
+      sfx.light();
+      await sleep(550);
+    } else if (ev.kind === 'fizzle') {
+      fizzling = true;
+      sfx.fizzle();
+      await sleep(450);
+      fizzling = false;
     } else {
-      say(P.full);
+      bumping = true;
+      sfx.bump();
+      await sleep(600);
+      bumping = false;
     }
   }
 
-  function selectSeg(i: number) {
-    if (running) return;
-    sfx.tap();
-    selected = selected === i ? -1 : i;
+  async function win() {
+    celebrate = true;
+    sfx.win();
+    const attempts = Math.max(0, failures);
+    wonStars = direct || attempts === 0 ? 3 : attempts === 1 ? 2 : 1;
+    if (wonStars > best) {
+      profile.stars[def.id] = wonStars;
+      save();
+    }
+    say(P.win[Math.floor(Math.random() * P.win.length)]);
+    await sleep(900);
   }
 
-  function removeSeg(i: number) {
+  /** Welt 0: Karte sofort ausführen und in der Raupe festhalten */
+  async function stepDirect(card: Exclude<Card, 'loop'>) {
+    sfx.unlock();
+    running = true;
+    const litNow = lit.flatMap((l, i) => (l ? [i] : []));
+    const res = run(level, [card], { pos, lit: litNow });
+    const ev = res.events[0];
+    if (ev.kind !== 'bump' && program.length < def.slots) program.push(card);
+    await animate({ ...ev, ref: { i: program.length - 1 } });
+    if (cancelled) return;
+    active = null;
+    if (ev.kind === 'bump') say(P.bumpDirect);
+    if (res.outcome === 'success') await win();
+    running = false;
+  }
+
+  function restartDirect() {
     if (running) return;
     sfx.tap();
-    program.splice(i, 1);
-    selected = -1;
+    program = [];
     resetBoard();
   }
 
   async function play() {
     if (running) return;
     sfx.unlock();
-    selected = -1;
-    if (program.length === 0) {
-      say(P.empty);
-      return;
-    }
+    selected = null;
+    if (program.length === 0) return say(P.empty);
+    if (program.some((b) => isLoop(b) && b.body.length === 0)) return say(P.loopEmpty);
     resetBoard();
     running = true;
     const result = run(level, program);
     await sleep(250);
     for (const ev of result.events) {
       if (cancelled) return;
-      active = ev.index;
-      await sleep(120);
-      if (ev.kind === 'move') {
-        pos = ev.to;
-        sfx.move();
-        await sleep(450);
-      } else if (ev.kind === 'light') {
-        lit[ev.lantern] = true;
-        sfx.light();
-        await sleep(550);
-      } else if (ev.kind === 'fizzle') {
-        fizzling = true;
-        sfx.fizzle();
-        await sleep(450);
-        fizzling = false;
-      } else {
-        bumping = true;
-        sfx.bump();
-        await sleep(600);
-        bumping = false;
-      }
+      await animate(ev);
     }
     if (cancelled) return;
-    active = -1;
+    active = null;
 
     if (result.outcome === 'success') {
-      celebrate = true;
-      sfx.win();
-      const attempts = Math.max(0, failures);
-      wonStars = attempts === 0 ? 3 : attempts === 1 ? 2 : 1;
-      if (wonStars > best) {
-        profile.stars[def.id] = wonStars;
-        save();
-      }
-      say(P.win[Math.floor(Math.random() * P.win.length)]);
-      await sleep(900);
+      await win();
       running = false;
       return;
     }
 
     failures++;
     if (result.outcome === 'bump') {
-      errorIdx = result.errorIndex ?? -1;
+      errorRef = result.errorRef ?? null;
       say(P.bump);
     } else if (lit.some((l) => !l) && lit.some((l) => l)) {
       say(P.oneDark);
@@ -146,7 +231,7 @@
       say(P.stillDark);
     }
     if (failures >= 2 && !hint) {
-      const sol = solve(level);
+      const sol = solve(level, 40);
       if (sol) {
         hint = pathOf(level, sol);
         await sleep(3800);
@@ -162,6 +247,7 @@
     failures = 0;
     hint = null;
     program = [];
+    selected = null;
     resetBoard();
     say(def.intro);
   }
@@ -187,14 +273,31 @@
   </aside>
 
   <main class="field">
-    <Board {level} figure={profile.figure} {pos} {lit} {bumping} {fizzling} {celebrate} {hint} />
+    <Board {level} theme={def.id.split('-')[0]} figure={profile.figure} {pos} {lit} {bumping} {fizzling} {celebrate} {hint} />
   </main>
 
   <footer class="bottom">
-    <Caterpillar {program} slots={def.slots} {active} error={errorIdx} {selected} disabled={running} onselect={selectSeg} onremove={removeSeg} />
-    <button class="go" onclick={play} disabled={running} aria-label="Start">
-      <Icon name="play" />
-    </button>
+    <Caterpillar
+      {program}
+      slots={direct ? program.length : def.slots}
+      {used}
+      {active}
+      error={errorRef}
+      {selected}
+      disabled={running}
+      onselect={selectSeg}
+      onremove={removeSeg}
+      oncount={cycleCount}
+    />
+    {#if direct}
+      <button class="round big" onclick={restartDirect} disabled={running} aria-label="Von vorne">
+        <Icon name="retry" />
+      </button>
+    {:else}
+      <button class="go" onclick={play} disabled={running} aria-label="Start">
+        <Icon name="play" />
+      </button>
+    {/if}
   </footer>
 
   {#if celebrate && !running}

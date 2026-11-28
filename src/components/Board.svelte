@@ -12,6 +12,7 @@
     fizzling = false,
     celebrate = false,
     hint = null,
+    theme = 'wiese',
   }: {
     level: ParsedLevel;
     figure: Figure;
@@ -21,7 +22,16 @@
     fizzling?: boolean;
     celebrate?: boolean;
     hint?: Pos[] | null;
+    theme?: string;
   } = $props();
+
+  // Kachelfarben je Welt: [Rand, hell, dunkel]
+  const THEMES: Record<string, [string, string, string]> = {
+    start: ['#3b3570', '#5a5199', '#4a4285'],
+    wiese: ['#244a37', '#3d7a56', '#2f5e45'],
+    wald: ['#102c22', '#23503d', '#1a3f30'],
+  };
+  let colors = $derived(THEMES[theme] ?? THEMES.wiese);
 
   const S = 100;
   let hintPath = $derived(
@@ -36,10 +46,10 @@
   role="img"
   aria-label="Spielfeld"
 >
-  <rect x="-10" y="-10" width={level.width * S + 20} height={level.height * S + 20} rx="26" fill="#244a37" />
+  <rect x="-10" y="-10" width={level.width * S + 20} height={level.height * S + 20} rx="26" fill={colors[0]} />
   {#each level.tiles as row, y}
     {#each row as tile, x}
-      <rect x={x * S} y={y * S} width={S} height={S} fill={(x + y) % 2 ? '#2f5e45' : '#3d7a56'} />
+      <rect x={x * S} y={y * S} width={S} height={S} fill={(x + y) % 2 ? colors[2] : colors[1]} />
       {#if tile === 'F'}
         <g transform="translate({x * S + 30} {y * S + 32})">
           <circle r="7" fill="#ff8fb1" /><circle r="3" fill="#ffe27a" />

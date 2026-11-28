@@ -1,7 +1,9 @@
 import { DELTA, isBlocked, lanternAt } from './interpreter';
 import type { Command, ParsedLevel, Pos } from './types';
 
-/** Kürzeste Lösung mit den Karten aus dem Vorrat (Breitensuche), oder null. */
+const SIMPLE = (c: string): c is Command => c !== 'loop';
+
+/** Kürzeste Lösung aus einfachen Karten (ohne Wiederhole-Karte, Breitensuche), oder null. */
 export function solve(lvl: ParsedLevel, maxLen = lvl.def.slots): Command[] | null {
   const goal = (1 << lvl.lanterns.length) - 1;
   type Node = { pos: Pos; mask: number; prog: Command[] };
@@ -15,7 +17,7 @@ export function solve(lvl: ParsedLevel, maxLen = lvl.def.slots): Command[] | nul
     for (const n of frontier) {
       if (n.mask === goal) return n.prog;
       if (n.prog.length >= maxLen) continue;
-      for (const cmd of lvl.def.palette) {
+      for (const cmd of lvl.def.palette.filter(SIMPLE)) {
         let pos = n.pos;
         let mask = n.mask;
         if (cmd === 'light') {

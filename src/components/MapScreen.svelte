@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { LevelDef } from '../engine/types';
+  import type { World } from '../engine/types';
+  import { sfx } from '../lib/sound';
   import type { Profile } from '../lib/store.svelte';
   import Avatar from './Avatar.svelte';
   import Character from './Character.svelte';
@@ -7,31 +8,49 @@
   import LongPress from './LongPress.svelte';
 
   let {
-    levels,
+    worlds,
+    world = $bindable(),
     profile,
     onplay,
     onprofiles,
     onfigure,
     onparents,
   }: {
-    levels: LevelDef[];
+    worlds: World[];
+    world: number;
     profile: Profile;
-    onplay: (i: number) => void;
+    onplay: (w: number, i: number) => void;
     onprofiles: () => void;
     onfigure: () => void;
     onparents: () => void;
   } = $props();
 
+  const solved = (id: string) => (profile.stars[id] ?? 0) > 0;
+  // Welt 0 und die Blumenwiese sind immer offen, danach muss die Welt davor geschafft sein
+  let worldOpen = $derived(worlds.map((w, k) => k <= 1 || solved(worlds[k - 1].levels[worlds[k - 1].levels.length - 1].id)));
+
+  let levels = $derived(worlds[world].levels);
+  let color = $derived(worlds[world].color);
+
   // Stationen auf einem geschwungenen Weg (Koordinaten im 1000x600-Bild)
-  const spots = [
-    { x: 150, y: 450 },
-    { x: 330, y: 300 },
-    { x: 520, y: 410 },
-    { x: 700, y: 250 },
-    { x: 860, y: 380 },
+  const SPOTS = [
+    { x: 130, y: 460 },
+    { x: 290, y: 310 },
+    { x: 450, y: 430 },
+    { x: 610, y: 270 },
+    { x: 760, y: 410 },
+    { x: 890, y: 260 },
   ];
-  let unlocked = $derived(levels.map((_, i) => i === 0 || (profile.stars[levels[i - 1].id] ?? 0) > 0));
+  let spots = $derived(levels.length <= 3 ? [SPOTS[0], SPOTS[2], SPOTS[4]] : SPOTS.slice(0, levels.length));
+  let pathD = $derived('M' + spots.map((p) => `${p.x} ${p.y}`).join(' L'));
+  let unlocked = $derived(levels.map((_, i) => i === 0 || solved(levels[i - 1].id)));
   let currentIdx = $derived(Math.max(0, unlocked.lastIndexOf(true)));
+
+  function pickWorld(k: number) {
+    if (!worldOpen[k]) return;
+    sfx.tap();
+    world = k;
+  }
 </script>
 
 <div class="screen">
@@ -41,7 +60,7 @@
     </g>
     <circle cx="880" cy="100" r="40" fill="#fff6d0" />
     <circle cx="897" cy="88" r="35" fill="#1c2257" />
-    <path d="M150 450 C230 380 260 300 330 300 S450 410 520 410 S620 250 700 250 S820 330 860 380" stroke="#ffd23f" stroke-opacity=".5" stroke-width="8" stroke-dasharray="2 18" stroke-linecap="round" fill="none" />
+    <path d={pathD} stroke="#ffd23f" stroke-opacity=".5" stroke-width="8" stroke-dasharray="2 18" stroke-linecap="round" stroke-linejoin="round" fill="none" />
   </svg>
 
   <header class="top">
@@ -54,6 +73,25 @@
     </button>
   </header>
 
+  <nav class="worlds" aria-label="Welten">
+    {#each worlds as w, k}
+      <button class="world" class:on={k === world} disabled={!worldOpen[k]} onclick={() => pickWorld(k)} aria-label="Welt {k}">
+        <svg viewBox="-30 -30 60 60">
+          <circle r="26" fill={worldOpen[k] ? w.color : '#46507e'} />
+          {#if !worldOpen[k]}
+            <g fill="#c9cde8"><path d="M-7 -1 V-7 A7 7 0 0 1 7 -7 V-1" stroke="#c9cde8" stroke-width="3.5" fill="none" /><rect x="-10" y="-2" width="20" height="15" rx="3" /></g>
+          {:else if w.id === 'start'}
+            <path d="M0 -13 L4 -4 L13 -4 L6 2 L9 12 L0 6 L-9 12 L-6 2 L-13 -4 L-4 -4 Z" fill="#ffe27a" />
+          {:else if w.id === 'wiese'}
+            <circle cx="-7" cy="-3" r="6" fill="#ff8fb1" /><circle cx="7" cy="4" r="6" fill="#c8a0ff" /><circle cx="-7" cy="-3" r="2.5" fill="#ffe27a" /><circle cx="7" cy="4" r="2.5" fill="#ffe27a" />
+          {:else}
+            <rect x="-3" y="4" width="6" height="12" rx="2" fill="#6b4a2e" /><circle cy="-4" r="12" fill="#1f5e3d" /><circle cx="6" cy="-8" r="3" fill="#ffe27a" />
+          {/if}
+        </svg>
+      </button>
+    {/each}
+  </nav>
+
   <div class="nodes">
     {#each levels as lvl, i}
       {@const s = spots[i]}
@@ -63,12 +101,12 @@
         class:locked={!unlocked[i]}
         style="left:{s.x / 10}%; top:{s.y / 6}%"
         disabled={!unlocked[i]}
-        onclick={() => onplay(i)}
+        onclick={() => onplay(world, i)}
         aria-label="Level {i + 1}"
       >
         <svg viewBox="-60 -50 120 100">
           <ellipse cx="0" cy="18" rx="56" ry="22" fill="#24305f" />
-          <ellipse cx="0" cy="4" rx="52" ry="24" fill={unlocked[i] ? '#4f9a63' : '#46507e'} />
+          <ellipse cx="0" cy="4" rx="52" ry="24" fill={unlocked[i] ? color : '#46507e'} />
           {#if unlocked[i]}
             <!-- Anzahl Punkte = Levelnummer, damit man sie ohne Lesen erkennt -->
             {#each { length: i + 1 } as _, d}
@@ -139,6 +177,31 @@
     background: #ffffff;
     color: #2c3577;
     padding: 4px;
+  }
+  .worlds {
+    position: absolute;
+    top: max(14px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 14px;
+    z-index: 2;
+  }
+  .world {
+    width: 68px;
+    height: 68px;
+    padding: 4px;
+    border-radius: 50%;
+    border: 4px solid transparent;
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .world svg {
+    width: 100%;
+    display: block;
+  }
+  .world.on {
+    border-color: #ffd23f;
+    background: rgba(255, 210, 63, 0.2);
   }
   .nodes {
     position: absolute;

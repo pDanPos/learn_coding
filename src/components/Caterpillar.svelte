@@ -1,28 +1,33 @@
 <script lang="ts">
-  import type { Command } from '../engine/types';
+  import { isLoop, type Block, type Ref } from '../engine/types';
   import CardIcon from './CardIcon.svelte';
 
   let {
     program,
     slots,
-    active = -1,
-    error = -1,
-    selected = -1,
+    used,
+    active = null,
+    error = null,
+    selected = null,
     disabled = false,
     onselect,
     onremove,
+    oncount,
   }: {
-    program: Command[];
+    program: Block[];
     slots: number;
-    active?: number;
-    error?: number;
-    selected?: number;
+    used: number;
+    active?: Ref | null;
+    error?: Ref | null;
+    selected?: Ref | null;
     disabled?: boolean;
-    onselect: (i: number) => void;
-    onremove: (i: number) => void;
+    onselect: (r: Ref) => void;
+    onremove: (r: Ref) => void;
+    oncount: (i: number) => void;
   } = $props();
 
-  let empty = $derived(Math.max(0, slots - program.length));
+  const same = (a: Ref | null, i: number, j?: number) => !!a && a.i === i && a.j === j;
+  let empty = $derived(Math.max(0, slots - used));
 </script>
 
 <div class="caterpillar" class:disabled>
@@ -38,17 +43,55 @@
     <path d="M-10 12 Q0 20 10 12" stroke="#1d2350" stroke-width="3.5" fill="none" stroke-linecap="round" />
   </svg>
   <div class="body">
-    {#each program as cmd, i (i + cmd)}
-      <div class="seg" class:active={i === active} class:error={i === error} class:selected={i === selected}>
-        <button class="card" onclick={() => onselect(i)} {disabled} aria-label="Raupenteil {i + 1}">
-          <CardIcon {cmd} />
-        </button>
-        {#if i === selected && !disabled}
-          <button class="remove" onclick={() => onremove(i)} aria-label="Teil entfernen">
-            <svg viewBox="-12 -12 24 24"><path d="M-5 -5 L5 5 M5 -5 L-5 5" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" /></svg>
+    {#each program as block, i (i)}
+      {#if isLoop(block)}
+        <div class="loop" class:open={same(selected, i)} class:error={same(error, i)}>
+          <button class="loophead" onclick={() => onselect({ i })} {disabled} aria-label="Wiederhole-Karte {i + 1}">
+            <svg viewBox="-24 -24 48 48" aria-hidden="true">
+              <path d="M-11 6 A13 13 0 1 1 7 11" stroke="#ffffff" stroke-width="5.5" fill="none" stroke-linecap="round" />
+              <path d="M1 4 L14 7 L5 18 Z" fill="#ffffff" />
+            </svg>
           </button>
-        {/if}
-      </div>
+          <button class="dots" onclick={() => oncount(i)} {disabled} aria-label="{block.repeat} mal">
+            {#each { length: block.repeat } as _}
+              <span></span>
+            {/each}
+          </button>
+          <div class="inner">
+            {#each block.body as cmd, j (j)}
+              <div class="seg" class:active={same(active, i, j)} class:error={same(error, i, j)} class:selected={same(selected, i, j)}>
+                <button class="card" onclick={() => onselect({ i, j })} {disabled} aria-label="Raupenteil {i + 1}.{j + 1}">
+                  <CardIcon {cmd} />
+                </button>
+                {#if same(selected, i, j) && !disabled}
+                  <button class="remove" onclick={() => onremove({ i, j })} aria-label="Teil entfernen">
+                    <svg viewBox="-12 -12 24 24"><path d="M-5 -5 L5 5 M5 -5 L-5 5" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" /></svg>
+                  </button>
+                {/if}
+              </div>
+            {/each}
+            {#if same(selected, i)}
+              <div class="seg slot inslot" aria-hidden="true"></div>
+            {/if}
+          </div>
+          {#if same(selected, i) && !disabled}
+            <button class="remove" onclick={() => onremove({ i })} aria-label="Wiederhole-Karte entfernen">
+              <svg viewBox="-12 -12 24 24"><path d="M-5 -5 L5 5 M5 -5 L-5 5" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" /></svg>
+            </button>
+          {/if}
+        </div>
+      {:else}
+        <div class="seg" class:active={same(active, i)} class:error={same(error, i)} class:selected={same(selected, i)}>
+          <button class="card" onclick={() => onselect({ i })} {disabled} aria-label="Raupenteil {i + 1}">
+            <CardIcon cmd={block} />
+          </button>
+          {#if same(selected, i) && !disabled}
+            <button class="remove" onclick={() => onremove({ i })} aria-label="Teil entfernen">
+              <svg viewBox="-12 -12 24 24"><path d="M-5 -5 L5 5 M5 -5 L-5 5" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" /></svg>
+            </button>
+          {/if}
+        </div>
+      {/if}
     {/each}
     {#each { length: empty } as _}
       <div class="seg slot" aria-hidden="true"></div>
@@ -72,6 +115,7 @@
   }
   .body {
     display: flex;
+    align-items: center;
     gap: calc(var(--card) * 0.12);
     padding: calc(var(--card) * 0.14) calc(var(--card) * 0.18) calc(var(--card) * 0.14) calc(var(--card) * 0.35);
     background: #5fbf73;
@@ -96,6 +140,7 @@
     padding: 0;
     border: 0;
     background: none;
+    display: block;
   }
   .seg.active {
     transform: translateY(-6px) scale(1.08);
@@ -103,7 +148,8 @@
   }
   .seg.active::after,
   .seg.error::after,
-  .seg.selected::after {
+  .seg.selected::after,
+  .loop.error::after {
     content: '';
     position: absolute;
     inset: -5px;
@@ -111,7 +157,8 @@
     border: 5px solid #ffe27a;
     pointer-events: none;
   }
-  .seg.error::after {
+  .seg.error::after,
+  .loop.error::after {
     border-color: #ff6b6b;
     animation: blink 0.8s ease-in-out infinite;
   }
@@ -135,11 +182,74 @@
   }
   .remove svg {
     width: 100%;
-    height: 100%;
     display: block;
   }
-  .disabled .card {
-    opacity: 1;
+  /* Wiederhole-Karte */
+  .loop {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    column-gap: calc(var(--card) * 0.1);
+    padding: calc(var(--card) * 0.08) calc(var(--card) * 0.1);
+    min-height: calc(var(--card) * 1.1);
+    background: #ff9a3c;
+    border: 4px solid #d9741a;
+    border-radius: 22px;
+    transition: box-shadow 0.2s;
+  }
+  .loop.open {
+    box-shadow:
+      0 0 0 4px #ffffff,
+      0 0 18px 6px rgba(255, 210, 63, 0.7);
+  }
+  .loophead {
+    grid-row: 1;
+    grid-column: 1;
+    width: calc(var(--card) * 0.6);
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .loophead svg {
+    width: 100%;
+    display: block;
+  }
+  .dots {
+    grid-row: 2;
+    grid-column: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 6px;
+    border: 0;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.25);
+    min-width: 44px;
+    min-height: 44px;
+    align-content: center;
+  }
+  .dots span {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+  .inner {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    display: flex;
+    gap: calc(var(--card) * 0.1);
+    padding: calc(var(--card) * 0.08);
+    min-width: calc(var(--card) * 0.5);
+    min-height: calc(var(--card) + 8px);
+    align-items: center;
+    background: #ffd9b0;
+    border-radius: 16px;
+  }
+  .inslot {
+    border-color: rgba(196, 106, 28, 0.6) !important;
   }
   @keyframes wiggle {
     25% {

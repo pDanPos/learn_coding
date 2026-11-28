@@ -4,37 +4,55 @@
   import MapScreen from './components/MapScreen.svelte';
   import ParentArea from './components/ParentArea.svelte';
   import ProfileScreen from './components/ProfileScreen.svelte';
-  import { WIESE } from './engine/levels';
+  import { WORLDS } from './engine/levels';
   import { speak } from './lib/speech';
   import { currentProfile } from './lib/store.svelte';
 
   type Screen = 'profiles' | 'figure' | 'map' | 'level';
   let screen: Screen = $state('profiles');
   let levelIdx = $state(0);
+  // Startwelt: die Blumenwiese, falls schon gespielt, sonst Welt 0
+  let worldIdx = $state(1);
   let parents = $state(false);
 
   let profile = $derived(currentProfile());
 
-  function openLevel(i: number) {
+  function openLevel(w: number, i: number) {
     if (!profile) return;
+    worldIdx = w;
     levelIdx = i;
-    speak(WIESE[i].intro, profile);
+    speak(WORLDS[w].levels[i].intro, profile);
     screen = 'level';
+  }
+
+  function chooseProfile() {
+    const p = currentProfile();
+    // Neue Kinder beginnen in Welt 0, sonst in der letzten Welt mit Fortschritt
+    let k = 0;
+    WORLDS.forEach((w, idx) => {
+      if (p && w.levels.some((l) => (p.stars[l.id] ?? 0) > 0)) k = idx;
+    });
+    worldIdx = k;
+    screen = 'map';
   }
 </script>
 
 <div class="app">
   {#if screen === 'profiles' || !profile}
     <ProfileScreen
-      onchosen={() => (screen = 'map')}
-      oncreated={() => (screen = 'figure')}
+      onchosen={chooseProfile}
+      oncreated={() => {
+        worldIdx = 0;
+        screen = 'figure';
+      }}
       onparents={() => (parents = true)}
     />
   {:else if screen === 'figure'}
     <FigureWorkshop {profile} ondone={() => (screen = 'map')} />
   {:else if screen === 'map'}
     <MapScreen
-      levels={WIESE}
+      worlds={WORLDS}
+      bind:world={worldIdx}
       {profile}
       onplay={openLevel}
       onprofiles={() => (screen = 'profiles')}
@@ -42,13 +60,13 @@
       onparents={() => (parents = true)}
     />
   {:else}
-    {#key levelIdx}
+    {#key `${worldIdx}-${levelIdx}`}
       <LevelScreen
-        def={WIESE[levelIdx]}
+        def={WORLDS[worldIdx].levels[levelIdx]}
         {profile}
-        hasNext={levelIdx < WIESE.length - 1}
+        hasNext={levelIdx < WORLDS[worldIdx].levels.length - 1}
         onhome={() => (screen = 'map')}
-        onnext={() => openLevel(levelIdx + 1)}
+        onnext={() => openLevel(worldIdx, levelIdx + 1)}
       />
     {/key}
   {/if}

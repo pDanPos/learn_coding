@@ -1,4 +1,4 @@
-import type { Command, Dir, LevelDef, ParsedLevel, Pos } from './types';
+import { isLoop, type Block, type Command, type Dir, type LevelDef, type ParsedLevel, type Pos, type Ref } from './types';
 
 export const DELTA: Record<Dir, Pos> = {
   up: { x: 0, y: -1 },
@@ -36,49 +36,71 @@ export function lanternAt(lvl: ParsedLevel, p: Pos): number {
   return lvl.lanterns.findIndex((l) => l.x === p.x && l.y === p.y);
 }
 
+/** Wie viele Karten die Raupe belegt (Wiederhole-Karte zählt mit ihrem Inhalt) */
+export function slotsUsed(program: Block[]): number {
+  return program.reduce((n, b) => n + (isLoop(b) ? 1 + b.body.length : 1), 0);
+}
+
+/** Raupe in einzelne Schritte auflösen, jeweils mit Adresse des Raupenteils */
+export function flatten(program: Block[]): { cmd: Command; ref: Ref; round?: number }[] {
+  const out: { cmd: Command; ref: Ref; round?: number }[] = [];
+  program.forEach((b, i) => {
+    if (isLoop(b)) {
+      for (let r = 0; r < b.repeat; r++) b.body.forEach((cmd, j) => out.push({ cmd, ref: { i, j }, round: r }));
+    } else {
+      out.push({ cmd: b, ref: { i } });
+    }
+  });
+  return out;
+}
+
 export type StepEvent =
-  | { kind: 'move'; index: number; to: Pos }
-  | { kind: 'bump'; index: number; at: Pos; toward: Pos }
-  | { kind: 'light'; index: number; at: Pos; lantern: number }
-  | { kind: 'fizzle'; index: number; at: Pos };
+  | { kind: 'move'; ref: Ref; round?: number; to: Pos }
+  | { kind: 'bump'; ref: Ref; round?: number; at: Pos; toward: Pos }
+  | { kind: 'light'; ref: Ref; round?: number; at: Pos; lantern: number }
+  | { kind: 'fizzle'; ref: Ref; round?: number; at: Pos };
 
 export type Outcome = 'success' | 'bump' | 'unfinished';
 
 export interface RunResult {
   events: StepEvent[];
   outcome: Outcome;
-  /** Index des Raupenteils, bei dem es schiefging */
-  errorIndex?: number;
+  /** Raupenteil, bei dem es schiefging */
+  errorRef?: Ref;
+  pos: Pos;
+  lit: Set<number>;
 }
 
-/** Führt die Raupe Schritt für Schritt aus und beschreibt, was passiert. */
-export function run(lvl: ParsedLevel, program: Command[]): RunResult {
-  let pos = { ...lvl.start };
-  const lit = new Set<number>();
+/**
+ * Führt die Raupe Schritt für Schritt aus und beschreibt, was passiert.
+ * Mit `from` lässt sich an einer anderen Stelle weitermachen (Welt 0: jede Karte wirkt sofort).
+ */
+export function run(lvl: ParsedLevel, program: Block[], from?: { pos: Pos; lit: Iterable<number> }): RunResult {
+  let pos = { ...(from?.pos ?? lvl.start) };
+  const lit = new Set<number>(from?.lit ?? []);
   const events: StepEvent[] = [];
 
-  for (let i = 0; i < program.length; i++) {
-    const cmd = program[i];
+  for (const { cmd, ref, round } of flatten(program)) {
     if (cmd === 'light') {
       const l = lanternAt(lvl, pos);
       if (l >= 0) {
         lit.add(l);
-        events.push({ kind: 'light', index: i, at: pos, lantern: l });
+        events.push({ kind: 'light', ref, round, at: pos, lantern: l });
       } else {
-        events.push({ kind: 'fizzle', index: i, at: pos });
+        events.push({ kind: 'fizzle', ref, round, at: pos });
       }
       continue;
     }
     const d = DELTA[cmd];
     const next = { x: pos.x + d.x, y: pos.y + d.y };
     if (isBlocked(lvl, next)) {
-      events.push({ kind: 'bump', index: i, at: pos, toward: next });
-      return { events, outcome: 'bump', errorIndex: i };
+      events.push({ kind: 'bump', ref, round, at: pos, toward: next });
+      return { events, outcome: 'bump', errorRef: ref, pos, lit };
     }
     pos = next;
-    events.push({ kind: 'move', index: i, to: pos });
+    events.push({ kind: 'move', ref, round, to: pos });
   }
 
-  const done = lit.size === lvl.lanterns.length;
-  return done ? { events, outcome: 'success' } : { events, outcome: 'unfinished' };
+  const outcome = lit.size === lvl.lanterns.length ? 'success' : 'unfinished';
+  return { events, outcome, pos, lit };
 }

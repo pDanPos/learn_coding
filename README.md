@@ -6,7 +6,9 @@ zu einer „Raupe“ zusammen, drücken Start und sehen zu, ob ihr Plan aufgeht.
 
 ## Stand: Prototyp
 
+- **Welt 0 „Funki kennenlernen“** mit 3 Leveln: Jede Karte wirkt sofort, die Raupe merkt sich die Schritte.
 - **Welt 1 „Blumenwiese“** mit 5 Leveln: Reihenfolge planen, Hindernisse umfliegen, zwei Laternen, ein Käfer-such-Level.
+- **Welt 2 „Glühwald“** mit 6 Leveln: Schleifen mit der orangen Wiederhole-Karte (Punkte antippen = wie oft), inklusive Käfer-such-Level. Öffnet sich, sobald die Blumenwiese geschafft ist.
 - **Profile** mit Tierbild (Fuchs, Eule, Bär, Katze), bis zu vier Kinder.
 - **Figuren-Werkstatt:** Funki wählen oder eine eigene Figur aus Form, Farbe, Augen und Extra bauen.
 - **Generierte Sprachansagen** mit einer weiblichen (Kerstin) und einer männlichen Stimme (Thorsten), im Elternbereich pro Kind wählbar. Die Sprachdateien erzeugt der Build mit der freien Sprachsynthese [Piper](https://github.com/rhasspy/piper); ohne diese Dateien (z.B. beim lokalen Entwickeln) spricht die Sprachausgabe des Geräts.
@@ -21,6 +23,8 @@ zu einer „Raupe“ zusammen, drücken Start und sehen zu, ob ihr Plan aufgeht.
 | Karte an die Raupe hängen | Karte links antippen |
 | Karte austauschen | Raupenteil antippen, dann neue Karte antippen |
 | Karte entfernen | Raupenteil antippen, dann das rote ✕ |
+| Wiederhole-Karte füllen | Orange Karte antippen, sie leuchtet; neue Karten landen darin. Nochmal antippen schließt sie |
+| Wie oft wiederholen | Auf die weißen Punkte der Wiederhole-Karte tippen (2 bis 6) |
 | Programm starten | Grüner Knopf |
 | Aufgabe nochmal hören | Lautsprecher oben rechts |
 

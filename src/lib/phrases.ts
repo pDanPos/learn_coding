@@ -19,6 +19,11 @@ export const P = {
   oneDark: 'Fast! Eine Laterne ist noch dunkel.',
   stillDark: 'Fast! Die Laterne ist noch dunkel. Ich muss bis zur Laterne fliegen und dann den Stern nehmen.',
   hint: 'Kleiner Tipp: Folge der gepunkteten Spur.',
+  bumpDirect: 'Hoppla, da komme ich nicht durch!',
+  loopAdded: 'Jetzt landen die Karten in der orangen Wiederhole-Karte. Tippe auf die Punkte, um zu sagen, wie oft.',
+  loopFull: 'In die Wiederhole-Karte passen nur drei Karten.',
+  loopEmpty: 'Die Wiederhole-Karte ist noch leer. Lege Karten hinein.',
+  noLoopInLoop: 'Eine Wiederhole-Karte passt nicht in eine andere.',
 } as const;
 
 export function allPhrases(): string[] {
