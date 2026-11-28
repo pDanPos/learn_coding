@@ -1,0 +1,57 @@
+# Funki und die Lichterwelt
+
+Ein Lernspiel fürs iPad, mit dem Kinder ab 5 Jahren spielerisch programmieren lernen, ganz ohne Lesen.
+Das Glühwürmchen Funki (oder eine selbst gebaute Figur) soll Laternen anzünden. Die Kinder legen Bildkarten
+zu einer „Raupe“ zusammen, drücken Start und sehen zu, ob ihr Plan aufgeht.
+
+## Stand: Prototyp
+
+- **Welt 1 „Blumenwiese“** mit 5 Leveln: Reihenfolge planen, Hindernisse umfliegen, zwei Laternen, ein Käfer-such-Level.
+- **Profile** mit Tierbild (Fuchs, Eule, Bär, Katze), bis zu vier Kinder.
+- **Figuren-Werkstatt:** Funki wählen oder eine eigene Figur aus Form, Farbe, Augen und Extra bauen.
+- **Generierte Sprachansagen** über die Sprachsynthese des iPads, im Elternbereich pro Kind weiblich oder männlich.
+- **Elternbereich** (Schloss lange drücken): Stimme, Fortschritt zurücksetzen, Profil löschen.
+- **Hilfe:** Nach zwei Fehlversuchen zeigt eine gepunktete Spur den Weg.
+- Läuft als Web-App, lässt sich auf den Home-Bildschirm legen und funktioniert offline.
+
+## Bedienung
+
+| Aktion | So geht's |
+| --- | --- |
+| Karte an die Raupe hängen | Karte links antippen |
+| Karte austauschen | Raupenteil antippen, dann neue Karte antippen |
+| Karte entfernen | Raupenteil antippen, dann das rote ✕ |
+| Programm starten | Grüner Knopf |
+| Aufgabe nochmal hören | Lautsprecher oben rechts |
+
+## Entwickeln
+
+```bash
+npm install
+npm run dev      # Entwicklungsserver, im WLAN auch vom iPad erreichbar
+npm test         # Spiellogik testen (jedes Level wird auf Lösbarkeit geprüft)
+npm run check    # Typprüfung
+npm run build    # fertige App in dist/
+```
+
+### Aufbau
+
+```
+src/engine/     Spiellogik ohne Oberfläche: Level, Interpreter, Löser, Tests
+src/lib/        Speichern (localStorage), Sprachausgabe, Geräusche
+src/components/ Bildschirme und Bausteine (Svelte 5 + SVG)
+public/         App-Symbol, Manifest, Service Worker für den Offline-Betrieb
+```
+
+Ein neues Level ist ein Eintrag in `src/engine/levels.ts`. Die Karte wird als Text beschrieben
+(`S` Start, `L` Laterne, `T` Baum, `R` Stein, `F` Blume, `.` Wiese). Die Tests prüfen automatisch,
+dass jedes Level mit den erlaubten Karten lösbar ist.
+
+## Aufs iPad bringen
+
+1. Unter *Settings → Pages* als Quelle „GitHub Actions“ wählen.
+2. Nach jedem Push auf `main` wird die App unter `https://<benutzer>.github.io/learn_coding/` veröffentlicht.
+3. Auf dem iPad in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“.
+
+Tipp für schönere Stimmen: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch
+und dort eine „Premium“- oder „Erweitert“-Stimme laden. Das Spiel nimmt automatisch die beste vorhandene.

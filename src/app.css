@@ -1,0 +1,80 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+:root {
+  --night: #151a45;
+  --night-2: #2c3577;
+  color-scheme: dark;
+}
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: linear-gradient(#151a45, #2c3577);
+  color: #ffffff;
+  font-family: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow: hidden;
+  /* iPad: kein Zoomen per Doppeltipp, kein Text markieren, kein Kontextmenü */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible {
+  outline: 4px solid #ffd23f;
+  outline-offset: 3px;
+}
+button:disabled {
+  cursor: default;
+}
+.round {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  padding: 9px;
+  flex: none;
+}
+.round.big {
+  width: 84px;
+  height: 84px;
+  padding: 20px;
+}
+.round:active {
+  transform: scale(0.92);
+}
+
+/* Großer grüner Knopf (Start, Weiter, Fertig) */
+.go {
+  width: calc(var(--card, 76px) * 1.35);
+  height: calc(var(--card, 76px) * 1.35);
+  flex: none;
+  border-radius: 50%;
+  border: 5px solid #25a553;
+  background: #3ecf6e;
+  color: #ffffff;
+  padding: calc(var(--card, 76px) * 0.28);
+  box-shadow: 0 6px 0 #1e8a45;
+  transition: transform 0.1s;
+}
+.go:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #1e8a45;
+}
+.go:disabled {
+  filter: saturate(0.4) brightness(0.8);
+}
