@@ -7,8 +7,9 @@ zu einer „Raupe“ zusammen, drücken Start und sehen zu, ob ihr Plan aufgeht.
 ## Stand: Prototyp
 
 - **Welt 0 „Funki kennenlernen“** mit 3 Leveln: Jede Karte wirkt sofort, die Raupe merkt sich die Schritte.
-- **Welt 1 „Blumenwiese“** mit 5 Leveln: Reihenfolge planen, Hindernisse umfliegen, zwei Laternen, ein Käfer-such-Level.
-- **Welt 2 „Glühwald“** mit 6 Leveln: Schleifen mit der orangen Wiederhole-Karte (Punkte antippen = wie oft), inklusive Käfer-such-Level. Öffnet sich, sobald die Blumenwiese geschafft ist.
+- **Welt 1 „Blumenwiese“** mit 5 Leveln: Reihenfolge planen, Hindernisse umfliegen, zwei Laternen, ein Fehler-such-Level.
+- **Welt 2 „Glühwald“** mit 6 Leveln: Schleifen mit der orangen Wiederhole-Karte (Punkte antippen = wie oft), inklusive Fehler-such-Level. Öffnet sich, sobald die Blumenwiese geschafft ist.
+- **Welt 3 „Kristallhöhle“** mit 5 Leveln: eigene Befehle mit der Zauberkiste. Lila Kiste antippen, Karten hineinlegen, dann macht jede Zauberkarte in der Raupe alles aus der Kiste. Öffnet sich nach dem Glühwald.
 - **Profile** mit Tierbild (Fuchs, Eule, Bär, Katze), bis zu vier Kinder.
 - **Figuren-Werkstatt:** Funki wählen oder eine eigene Figur aus Form, Farbe, Augen und Extra bauen.
 - **Generierte Sprachansagen** mit einer weiblichen (Kerstin) und einer männlichen Stimme (Thorsten), im Elternbereich pro Kind wählbar. Die Sprachdateien erzeugt der Build mit der freien Sprachsynthese [Piper](https://github.com/rhasspy/piper); ohne diese Dateien (z.B. beim lokalen Entwickeln) spricht die Sprachausgabe des Geräts.

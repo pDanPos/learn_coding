@@ -1,4 +1,4 @@
-import { isLoop, type Block, type Command, type Dir, type LevelDef, type ParsedLevel, type Pos, type Ref } from './types';
+import { isLoop, type Block, type Command, type Dir, type LevelDef, type ParsedLevel, type Pos, type Ref, type Step } from './types';
 
 export const DELTA: Record<Dir, Pos> = {
   up: { x: 0, y: -1 },
@@ -42,13 +42,17 @@ export function slotsUsed(program: Block[]): number {
 }
 
 /** Raupe in einzelne Schritte auflösen, jeweils mit Adresse des Raupenteils */
-export function flatten(program: Block[]): { cmd: Command; ref: Ref; round?: number }[] {
+export function flatten(program: Block[], magic: Command[] = []): { cmd: Command; ref: Ref; round?: number }[] {
   const out: { cmd: Command; ref: Ref; round?: number }[] = [];
+  const emit = (s: Step, ref: Ref, round?: number) => {
+    if (s === 'magic') magic.forEach((cmd, m) => out.push({ cmd, ref: { ...ref, m }, round }));
+    else out.push({ cmd: s, ref, round });
+  };
   program.forEach((b, i) => {
     if (isLoop(b)) {
-      for (let r = 0; r < b.repeat; r++) b.body.forEach((cmd, j) => out.push({ cmd, ref: { i, j }, round: r }));
+      for (let r = 0; r < b.repeat; r++) b.body.forEach((s, j) => emit(s, { i, j }, r));
     } else {
-      out.push({ cmd: b, ref: { i } });
+      emit(b, { i });
     }
   });
   return out;
@@ -73,14 +77,20 @@ export interface RunResult {
 
 /**
  * Führt die Raupe Schritt für Schritt aus und beschreibt, was passiert.
- * Mit `from` lässt sich an einer anderen Stelle weitermachen (Welt 0: jede Karte wirkt sofort).
+ * `magic` ist der Inhalt der Zauberkiste. Mit `from` lässt sich an einer anderen Stelle
+ * weitermachen (Welt 0: jede Karte wirkt sofort).
  */
-export function run(lvl: ParsedLevel, program: Block[], from?: { pos: Pos; lit: Iterable<number> }): RunResult {
+export function run(
+  lvl: ParsedLevel,
+  program: Block[],
+  opts: { magic?: Command[]; from?: { pos: Pos; lit: Iterable<number> } } = {},
+): RunResult {
+  const { magic = [], from } = opts;
   let pos = { ...(from?.pos ?? lvl.start) };
   const lit = new Set<number>(from?.lit ?? []);
   const events: StepEvent[] = [];
 
-  for (const { cmd, ref, round } of flatten(program)) {
+  for (const { cmd, ref, round } of flatten(program, magic)) {
     if (cmd === 'light') {
       const l = lanternAt(lvl, pos);
       if (l >= 0) {

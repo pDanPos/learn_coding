@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { flatten, parseLevel, run, slotsUsed } from './interpreter';
-import { ALL_LEVELS, START, WALD, WIESE } from './levels';
+import { ALL_LEVELS, HOEHLE, START, WALD, WIESE } from './levels';
 import { solve } from './solver';
-import { LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, isLoop, type Block } from './types';
+import { LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, isLoop, type Block } from './types';
 
 describe('alle Level', () => {
   for (const def of ALL_LEVELS) {
@@ -15,11 +15,15 @@ describe('alle Level', () => {
             expect(b.repeat).toBeGreaterThanOrEqual(LOOP_MIN);
             expect(b.repeat).toBeLessThanOrEqual(LOOP_MAX);
             expect(b.body.length).toBeLessThanOrEqual(LOOP_BODY_MAX);
+            for (const s of b.body) expect(def.palette).toContain(s);
           } else {
             expect(def.palette).toContain(b);
           }
         }
-        expect(run(lvl, def.solution).outcome).toBe('success');
+        const magic = def.solutionMagic ?? [];
+        expect(magic.length).toBeLessThanOrEqual(MAGIC_MAX);
+        for (const c of magic) expect(def.palette).toContain(c);
+        expect(run(lvl, def.solution, { magic }).outcome).toBe('success');
       } else {
         const sol = solve(lvl);
         expect(sol).not.toBeNull();
@@ -111,7 +115,29 @@ describe('Interpreter', () => {
 
   it('Sofort-Modus: weiterspielen ab aktueller Position', () => {
     const first = run(lvl, ['right']);
-    const second = run(lvl, ['light'], { pos: first.pos, lit: first.lit });
+    const second = run(lvl, ['light'], { from: { pos: first.pos, lit: first.lit } });
     expect(second.events[0].kind).toBe('light');
+  });
+});
+
+describe('Kristallhöhle', () => {
+  it('ohne Zauberkiste passt die Lösung nicht in die Raupe', () => {
+    for (const def of HOEHLE) {
+      const sol = solve(parseLevel(def), 40);
+      expect(sol, def.id).not.toBeNull();
+      expect(sol!.length, def.id).toBeGreaterThan(def.slots);
+    }
+  });
+
+  it('Zauberkarte führt den Inhalt der Kiste aus und zeigt beim Fehler auf die Karte in der Kiste', () => {
+    const lvl = parseLevel({ id: 't', map: ['SLL', 'R..'], palette: [], slots: 5, intro: '' });
+    expect(run(lvl, ['magic', 'magic'], { magic: ['right', 'light'] }).outcome).toBe('success');
+    const bump = run(lvl, [{ repeat: 2, body: ['magic'] }], { magic: ['down'] });
+    expect(bump.errorRef).toEqual({ i: 0, j: 0, m: 0 });
+  });
+
+  it('hoehle-5 startet mit einer fehlerhaften Zauberkiste', () => {
+    const def = HOEHLE.find((d) => d.id === 'hoehle-5')!;
+    expect(run(parseLevel(def), def.prefilled!, { magic: def.prefilledMagic }).outcome).not.toBe('success');
   });
 });

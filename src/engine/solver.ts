@@ -1,7 +1,7 @@
 import { DELTA, isBlocked, lanternAt } from './interpreter';
 import type { Command, ParsedLevel, Pos } from './types';
 
-const SIMPLE = (c: string): c is Command => c !== 'loop';
+const SIMPLE = (c: string): c is Command => c !== 'loop' && c !== 'magic';
 
 /** Kürzeste Lösung aus einfachen Karten (ohne Wiederhole-Karte, Breitensuche), oder null. */
 export function solve(lvl: ParsedLevel, maxLen = lvl.def.slots): Command[] | null {

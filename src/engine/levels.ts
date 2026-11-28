@@ -182,10 +182,83 @@ export const WALD: LevelDef[] = [
   },
 ];
 
+/** Welt 3: Kristallhöhle – eigene Befehle mit der Zauberkiste. */
+export const HOEHLE: LevelDef[] = [
+  {
+    id: 'hoehle-1',
+    map: [
+      'R.R.R.R', //
+      'S.L.L.L',
+      'R.R.R.R',
+    ],
+    palette: ['right', 'light', 'magic'],
+    slots: 3,
+    solution: ['magic', 'magic', 'magic'],
+    solutionMagic: ['right', 'right', 'light'],
+    intro:
+      'Willkommen in der Kristallhöhle! Hier gibt es eine Zauberkiste. Tippe oben auf die Kiste und lege Karten hinein. Jede lila Zauberkarte in der Raupe macht dann alles, was in der Kiste liegt.',
+  },
+  {
+    id: 'hoehle-2',
+    map: [
+      'R..L', //
+      '..L.',
+      '.L..',
+      'S..R',
+    ],
+    palette: ['up', 'right', 'light', 'magic'],
+    slots: 3,
+    solution: ['magic', 'magic', 'magic'],
+    solutionMagic: ['right', 'up', 'light'],
+    intro: 'Eine Kristalltreppe! Was muss in die Zauberkiste, damit ich eine Stufe hochkomme?',
+  },
+  {
+    id: 'hoehle-3',
+    map: [
+      'SLL.', //
+      '....',
+      '.LL.',
+    ],
+    palette: ['down', 'left', 'right', 'light', 'magic'],
+    slots: 6,
+    solution: ['magic', 'down', 'down', 'left', 'left', 'magic'],
+    solutionMagic: ['right', 'light', 'right', 'light'],
+    intro: 'Oben zwei Laternen und unten zwei Laternen. Die Zauberkiste hilft dir zweimal!',
+  },
+  {
+    id: 'hoehle-4',
+    map: [
+      '.LLLL', //
+      'S....',
+    ],
+    palette: ['up', 'down', 'right', 'light', 'loop', 'magic'],
+    slots: 2,
+    solution: [{ repeat: 4, body: ['magic'] }],
+    solutionMagic: ['right', 'up', 'light', 'down'],
+    intro: 'Jetzt wird gezaubert und wiederholt! Lege die Zauberkarte in die Wiederhole-Karte.',
+  },
+  {
+    id: 'hoehle-5',
+    map: [
+      'R.R.R.R', //
+      'S.L.L.L',
+      'R.R.R.R',
+    ],
+    palette: ['right', 'light', 'magic'],
+    slots: 3,
+    prefilled: ['magic', 'magic', 'magic'],
+    prefilledMagic: ['right', 'light'],
+    solution: ['magic', 'magic', 'magic'],
+    solutionMagic: ['right', 'right', 'light'],
+    intro: 'Oh nein, in meiner Zauberkiste ist ein Fehler! Drück auf Start und schau, wo es schiefgeht. Dann repariere die Kiste.',
+  },
+];
+
 export const WORLDS: World[] = [
   { id: 'start', color: '#8f7bd6', levels: START },
   { id: 'wiese', color: '#4f9a63', levels: WIESE },
   { id: 'wald', color: '#2f7a5a', levels: WALD },
+  { id: 'hoehle', color: '#6a6fb8', levels: HOEHLE },
 ];
 
 export const ALL_LEVELS: LevelDef[] = WORLDS.flatMap((w) => w.levels);

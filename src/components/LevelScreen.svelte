@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte';
   import { parseLevel, run, slotsUsed, type StepEvent } from '../engine/interpreter';
   import { pathOf, solve } from '../engine/solver';
-  import { isLoop, LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, type Block, type Card, type LevelDef, type Loop, type Pos, type Ref } from '../engine/types';
+  import { isLoop, LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, type Block, type Card, type Command, type LevelDef, type Loop, type Pos, type Ref } from '../engine/types';
   import { P } from '../lib/phrases';
   import { sfx } from '../lib/sound';
   import { speak } from '../lib/speech';
@@ -12,6 +12,7 @@
   import Caterpillar from './Caterpillar.svelte';
   import Character from './Character.svelte';
   import Icon from './Icon.svelte';
+  import MagicBox from './MagicBox.svelte';
 
   let {
     def,
@@ -29,6 +30,13 @@
   const copy = (prog: Block[]): Block[] => prog.map((b) => (isLoop(b) ? { repeat: b.repeat, body: [...b.body] } : b));
   // svelte-ignore state_referenced_locally
   let program: Block[] = $state(copy(def.prefilled ?? []));
+  // Zauberkiste (Kristallhöhle): eigener Befehl, den die lila Zauberkarte ausführt
+  // svelte-ignore state_referenced_locally
+  const hasMagic = def.palette.includes('magic');
+  // svelte-ignore state_referenced_locally
+  let magic: Command[] = $state([...(def.prefilledMagic ?? [])]);
+  let boxOpen = $state(false);
+  let boxSel = $state(-1);
   /** Ausgewähltes Raupenteil; eine ausgewählte Wiederhole-Karte ({ i }) nimmt neue Karten auf */
   let selected: Ref | null = $state(null);
   let running = $state(false);
@@ -69,10 +77,24 @@
     if (running) return;
     sfx.tap();
     if (direct) {
-      if (card !== 'loop') void stepDirect(card);
+      if (card !== 'loop' && card !== 'magic') void stepDirect(card);
       return;
     }
     resetBoard();
+
+    if (boxOpen) {
+      if (card === 'loop' || card === 'magic') return say(P.noMagicInBox);
+      if (boxSel >= 0) {
+        magic[boxSel] = card;
+        boxSel = -1;
+      } else if (magic.length < MAGIC_MAX) {
+        magic.push(card);
+      } else {
+        say(P.boxFull);
+      }
+      return;
+    }
+
     const loopIdx = openLoop();
 
     if (card === 'loop') {
@@ -112,9 +134,36 @@
     program.push(card);
   }
 
+  function toggleBox() {
+    if (running) return;
+    sfx.tap();
+    boxOpen = !boxOpen;
+    boxSel = -1;
+    selected = null;
+    if (boxOpen) say(P.boxOpen);
+  }
+
+  function selectBox(m: number) {
+    if (running) return;
+    sfx.tap();
+    boxOpen = true;
+    selected = null;
+    boxSel = boxSel === m ? -1 : m;
+  }
+
+  function removeBox(m: number) {
+    if (running) return;
+    sfx.tap();
+    magic.splice(m, 1);
+    boxSel = -1;
+    resetBoard();
+  }
+
   function selectSeg(r: Ref) {
     if (running || direct) return;
     sfx.tap();
+    boxOpen = false;
+    boxSel = -1;
     const same = selected && selected.i === r.i && selected.j === r.j;
     selected = same ? null : r;
   }
@@ -176,11 +225,11 @@
   }
 
   /** Welt 0: Karte sofort ausführen und in der Raupe festhalten */
-  async function stepDirect(card: Exclude<Card, 'loop'>) {
+  async function stepDirect(card: Command) {
     sfx.unlock();
     running = true;
     const litNow = lit.flatMap((l, i) => (l ? [i] : []));
-    const res = run(level, [card], { pos, lit: litNow });
+    const res = run(level, [card], { from: { pos, lit: litNow } });
     const ev = res.events[0];
     if (ev.kind !== 'bump' && program.length < def.slots) program.push(card);
     await animate({ ...ev, ref: { i: program.length - 1 } });
@@ -204,9 +253,13 @@
     selected = null;
     if (program.length === 0) return say(P.empty);
     if (program.some((b) => isLoop(b) && b.body.length === 0)) return say(P.loopEmpty);
+    const usesMagic = program.some((b) => b === 'magic' || (isLoop(b) && b.body.includes('magic')));
+    if (usesMagic && magic.length === 0) return say(P.boxEmpty);
+    boxOpen = false;
+    boxSel = -1;
     resetBoard();
     running = true;
-    const result = run(level, program);
+    const result = run(level, program, { magic });
     await sleep(250);
     for (const ev of result.events) {
       if (cancelled) return;
@@ -248,6 +301,9 @@
     hint = null;
     program = [];
     selected = null;
+    magic = [];
+    boxOpen = false;
+    boxSel = -1;
     resetBoard();
     say(def.intro);
   }
@@ -264,7 +320,7 @@
     <button class="round" onclick={() => say(def.intro)} aria-label="Aufgabe anhören"><Icon name="speaker" /></button>
   </header>
 
-  <aside class="palette" aria-label="Kartenvorrat">
+  <aside class="palette" class:two={def.palette.length > 5} aria-label="Kartenvorrat">
     {#each def.palette as cmd}
       <button class="pcard" onclick={() => tapCard(cmd)} disabled={running} aria-label={cmd}>
         <CardIcon {cmd} />
@@ -277,6 +333,20 @@
   </main>
 
   <footer class="bottom">
+    {#if hasMagic}
+      <MagicBox
+        {magic}
+        open={boxOpen}
+        selected={boxSel}
+        active={active?.m ?? -1}
+        error={errorRef?.m ?? -1}
+        disabled={running}
+        ontoggle={toggleBox}
+        onselect={selectBox}
+        onremove={removeBox}
+      />
+    {/if}
+    <div class="row">
     <Caterpillar
       {program}
       slots={direct ? program.length : def.slots}
@@ -298,6 +368,7 @@
         <Icon name="play" />
       </button>
     {/if}
+    </div>
   </footer>
 
   {#if celebrate && !running}
@@ -354,7 +425,14 @@
     padding: 14px;
     border-radius: 22px;
     background: rgba(255, 255, 255, 0.08);
+  }  /* viele Karten: zwei Spalten, damit nichts in die Raupe ragt */
+  .palette.two {
+    display: grid;
+    grid-template-columns: repeat(2, var(--card));
+    align-content: center;
+    gap: 10px;
   }
+
   .pcard {
     width: var(--card);
     height: var(--card);
@@ -377,6 +455,11 @@
   }
   .bottom {
     grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .row {
     display: flex;
     align-items: center;
     justify-content: space-between;

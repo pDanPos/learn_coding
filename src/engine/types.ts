@@ -1,27 +1,36 @@
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type Command = Dir | 'light';
 
+/** Eine Karte, die in der Raupe oder in einer Wiederhole-Karte liegen kann ('magic' = Zauberkarte) */
+export type Step = Command | 'magic';
+
 /** Wiederhole-Karte: führt ihren Inhalt mehrmals aus */
 export interface Loop {
   repeat: number;
-  body: Command[];
+  body: Step[];
 }
-/** Ein Teil der Raupe: eine einfache Karte oder eine Wiederhole-Karte */
-export type Block = Command | Loop;
+/** Ein Teil der Raupe: eine einfache Karte, eine Zauberkarte oder eine Wiederhole-Karte */
+export type Block = Step | Loop;
 /** Karten im Vorrat */
-export type Card = Command | 'loop';
+export type Card = Step | 'loop';
 
 export const isLoop = (b: Block): b is Loop => typeof b === 'object';
 
-/** Adresse eines Raupenteils: i = Teil der Raupe, j = Karte innerhalb einer Wiederhole-Karte */
+/**
+ * Adresse eines Raupenteils: i = Teil der Raupe, j = Karte innerhalb einer Wiederhole-Karte,
+ * m = Karte in der Zauberkiste (wenn gerade eine Zauberkarte ausgeführt wird).
+ * i = -1 meint die Zauberkiste selbst (beim Bearbeiten).
+ */
 export interface Ref {
   i: number;
   j?: number;
+  m?: number;
 }
 
 export const LOOP_MIN = 2;
 export const LOOP_MAX = 6;
 export const LOOP_BODY_MAX = 3;
+export const MAGIC_MAX = 4;
 
 export interface Pos {
   x: number;
@@ -48,8 +57,12 @@ export interface LevelDef {
   mode?: 'plan' | 'direct';
   /** Bereits gelegte Raupe (für Käfer-such-Level) */
   prefilled?: Block[];
+  /** Bereits gefüllte Zauberkiste */
+  prefilledMagic?: Command[];
   /** Eine Musterlösung (wird in den Tests geprüft) */
   solution?: Block[];
+  /** Inhalt der Zauberkiste in der Musterlösung */
+  solutionMagic?: Command[];
   /** Ansage beim Start des Levels */
   intro: string;
 }

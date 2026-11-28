@@ -24,6 +24,10 @@ export const P = {
   loopFull: 'In die Wiederhole-Karte passen nur drei Karten.',
   loopEmpty: 'Die Wiederhole-Karte ist noch leer. Lege Karten hinein.',
   noLoopInLoop: 'Eine Wiederhole-Karte passt nicht in eine andere.',
+  boxOpen: 'Jetzt landen die Karten in der Zauberkiste. Tippe nochmal auf die Kiste, wenn du fertig bist.',
+  boxFull: 'In die Zauberkiste passen nur vier Karten.',
+  boxEmpty: 'Die Zauberkiste ist noch leer. Tippe auf die Kiste und lege Karten hinein.',
+  noMagicInBox: 'Die Zauberkarte und die Wiederhole-Karte passen nicht in die Zauberkiste.',
 } as const;
 
 export function allPhrases(): string[] {

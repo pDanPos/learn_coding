@@ -30,6 +30,7 @@
     start: ['#3b3570', '#5a5199', '#4a4285'],
     wiese: ['#244a37', '#3d7a56', '#2f5e45'],
     wald: ['#102c22', '#23503d', '#1a3f30'],
+    hoehle: ['#1e1f3d', '#3a3d6b', '#30335c'],
   };
   let colors = $derived(THEMES[theme] ?? THEMES.wiese);
 

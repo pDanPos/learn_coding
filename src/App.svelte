@@ -27,10 +27,14 @@
 
   function chooseProfile() {
     const p = currentProfile();
-    // Neue Kinder beginnen in Welt 0, sonst in der letzten Welt mit Fortschritt
+    // Neue Kinder beginnen in Welt 0, sonst in der am weitesten freigeschalteten Welt
+    const solved = (id: string) => !!p && (p.stars[id] ?? 0) > 0;
     let k = 0;
     WORLDS.forEach((w, idx) => {
-      if (p && w.levels.some((l) => (p.stars[l.id] ?? 0) > 0)) k = idx;
+      const started = w.levels.some((l) => solved(l.id));
+      const prev = WORLDS[idx - 1];
+      const open = idx <= 1 || solved(prev.levels[prev.levels.length - 1].id);
+      if (started || (open && idx > 1)) k = idx;
     });
     worldIdx = k;
     screen = 'map';
