@@ -1,7 +1,8 @@
 <script lang="ts">
-  import type { ParsedLevel, Pos } from '../engine/types';
+  import type { Dir, ParsedLevel, Pos } from '../engine/types';
   import type { Figure } from '../lib/store.svelte';
   import Character from './Character.svelte';
+  import { PAD_COLORS } from './PadIcon.svelte';
 
   let {
     level,
@@ -13,6 +14,7 @@
     celebrate = false,
     hint = null,
     theme = 'wiese',
+    heading = null,
   }: {
     level: ParsedLevel;
     figure: Figure;
@@ -23,7 +25,10 @@
     celebrate?: boolean;
     hint?: Pos[] | null;
     theme?: string;
+    /** Seerosenfluss: Richtung, in die die Figur gerade fliegt */
+    heading?: Dir | null;
   } = $props();
+  const ROT = { right: 0, down: 90, left: 180, up: 270 } as const;
 
   // Kachelfarben je Welt: [Rand, hell, dunkel]
   const THEMES: Record<string, [string, string, string]> = {
@@ -31,6 +36,7 @@
     wiese: ['#244a37', '#3d7a56', '#2f5e45'],
     wald: ['#102c22', '#23503d', '#1a3f30'],
     hoehle: ['#1e1f3d', '#3a3d6b', '#30335c'],
+    fluss: ['#123a52', '#22658a', '#1c5878'],
   };
   let colors = $derived(THEMES[theme] ?? THEMES.wiese);
 
@@ -65,6 +71,13 @@
           <circle cx="-14" cy="4" r="16" fill="#348a58" />
           <circle cx="14" cy="4" r="16" fill="#2a7348" />
         </g>
+      {:else if tile === 'r' || tile === 'b' || tile === 'y'}
+        <g transform="translate({x * S + 50} {y * S + 50})">
+          <path d="M0 0 L40 -8 A41 41 0 1 1 35 -21 Z" fill={PAD_COLORS[tile][0]} stroke={PAD_COLORS[tile][1]} stroke-width="4" stroke-linejoin="round" />
+          <path d="M-20 8 Q0 0 20 8" stroke={PAD_COLORS[tile][1]} stroke-width="3" fill="none" stroke-linecap="round" opacity=".6" />
+        </g>
+      {:else if theme === 'fluss' && tile === '.' && (x * 7 + y * 3) % 4 === 0}
+        <path d="M{x * S + 22} {y * S + 58} q14 -10 28 0 t28 0" stroke="#5fb3d9" stroke-width="4" fill="none" stroke-linecap="round" opacity=".55" />
       {:else if tile === 'R'}
         <g transform="translate({x * S + 50} {y * S + 50})">
           <ellipse cx="0" cy="10" rx="28" ry="20" fill="#7d84a8" />
@@ -92,6 +105,11 @@
   {/each}
 
   <g class="mover" style="transform: translate({pos.x * S + 50}px, {pos.y * S + 50}px)">
+    {#if heading}
+      <g class="heading" style="transform: rotate({ROT[heading]}deg)">
+        <path d="M40 -12 L58 0 L40 12 Z" fill="#ffe27a" stroke="#c99a00" stroke-width="2.5" stroke-linejoin="round" />
+      </g>
+    {/if}
     <g class="figure" class:bump={bumping} class:fizzle={fizzling} class:celebrate>
       <g class="bob"><Character {figure} /></g>
     </g>
@@ -106,6 +124,9 @@
   }
   .mover {
     transition: transform 0.42s cubic-bezier(0.45, 0, 0.3, 1.2);
+  }
+  .heading {
+    transition: transform 0.25s ease-out;
   }
   .bob {
     animation: bob 2.4s ease-in-out infinite;

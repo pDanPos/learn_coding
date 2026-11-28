@@ -28,6 +28,12 @@ export const P = {
   boxFull: 'In die Zauberkiste passen nur vier Karten.',
   boxEmpty: 'Die Zauberkiste ist noch leer. Tippe auf die Kiste und lege Karten hinein.',
   noMagicInBox: 'Die Zauberkarte und die Wiederhole-Karte passen nicht in die Zauberkiste.',
+  rulesEmpty: 'Neben den Seerosen fehlen noch Pfeile. Tippe auf einen Pfeil an der Seite.',
+  rulesFull: 'Alle Regeln haben schon einen Pfeil. Tippe auf einen Pfeil in der Regel, um ihn auszutauschen.',
+  ruleNoColor: 'Tippe auf die leere Seerose, bis die richtige Farbe kommt.',
+  ruleBump: 'Hoppla, da komme ich nicht durch! Die rote Regel war es. Versuch es nochmal.',
+  ruleBumpStart: 'Hoppla, ich bin einfach geradeaus geflogen. Wo soll ich abbiegen?',
+  ruleLoop: 'Ich fliege im Kreis herum! Ändere eine Regel.',
 } as const;
 
 export function allPhrases(): string[] {

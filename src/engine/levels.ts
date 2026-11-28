@@ -254,11 +254,119 @@ export const HOEHLE: LevelDef[] = [
   },
 ];
 
+/** Welt 4: Seerosenfluss. Funki fliegt von allein, die Kinder legen Wenn-dann-Regeln */
+export const FLUSS: LevelDef[] = [
+  {
+    id: 'fluss-1',
+    map: [
+      '...L', //
+      '....',
+      'S..r',
+    ],
+    mode: 'rules',
+    heading: 'right',
+    palette: ['up', 'down'],
+    slots: 1,
+    rules: [{ when: 'r', then: null }],
+    solutionRules: [{ when: 'r', then: 'up' }],
+    intro: 'Auf dem Fluss fliege ich von allein geradeaus. Wenn ich auf der roten Seerose bin, soll ich nach oben fliegen. Lege den richtigen Pfeil neben die rote Seerose und drück auf Start.',
+  },
+  {
+    id: 'fluss-2',
+    map: [
+      '..b.L', //
+      '.....',
+      'S.r..',
+    ],
+    mode: 'rules',
+    heading: 'right',
+    palette: ['up', 'down', 'right'],
+    slots: 2,
+    rules: [
+      { when: 'r', then: null },
+      { when: 'b', then: null },
+    ],
+    solutionRules: [
+      { when: 'r', then: 'up' },
+      { when: 'b', then: 'right' },
+    ],
+    intro: 'Zwei Seerosen, zwei Regeln. Wohin soll ich bei Rot fliegen, und wohin bei Blau?',
+  },
+  {
+    id: 'fluss-3',
+    map: [
+      '...bL', //
+      '..br.',
+      '.br..',
+      'Sr...',
+    ],
+    mode: 'rules',
+    heading: 'right',
+    palette: ['up', 'down', 'right'],
+    slots: 2,
+    rules: [
+      { when: 'r', then: null },
+      { when: 'b', then: null },
+    ],
+    solutionRules: [
+      { when: 'r', then: 'up' },
+      { when: 'b', then: 'right' },
+    ],
+    intro: 'Eine Seerosentreppe! Zwei Regeln reichen für die ganze Treppe, denn jede Regel gilt immer wieder.',
+  },
+  {
+    id: 'fluss-4',
+    map: [
+      'SbLy', //
+      '....',
+      '.L.r',
+    ],
+    mode: 'rules',
+    heading: 'right',
+    palette: ['down', 'left', 'right'],
+    slots: 2,
+    rules: [
+      { when: null, then: null },
+      { when: null, then: null },
+    ],
+    solutionRules: [
+      { when: 'y', then: 'down' },
+      { when: 'r', then: 'left' },
+    ],
+    intro: 'Jetzt suchst du auch die Farbe aus. Tippe auf die leere Seerose, bis die richtige Farbe kommt. Nicht jede Seerose braucht eine Regel!',
+  },
+  {
+    id: 'fluss-5',
+    map: [
+      '..y.b', //
+      '....L',
+      '..L..',
+      'S...r',
+    ],
+    mode: 'rules',
+    heading: 'right',
+    palette: ['up', 'down', 'left', 'right'],
+    slots: 3,
+    rules: [
+      { when: 'r', then: 'up' },
+      { when: 'b', then: 'left' },
+      { when: 'y', then: 'up' },
+    ],
+    solutionRules: [
+      { when: 'r', then: 'up' },
+      { when: 'b', then: 'left' },
+      { when: 'y', then: 'down' },
+    ],
+    intro: 'Oh nein, eine Regel hat einen Fehler! Drück auf Start und schau, wo es schiefgeht. Dann tausche den Pfeil aus.',
+  },
+];
+
 export const WORLDS: World[] = [
   { id: 'start', color: '#8f7bd6', levels: START },
   { id: 'wiese', color: '#4f9a63', levels: WIESE },
   { id: 'wald', color: '#2f7a5a', levels: WALD },
   { id: 'hoehle', color: '#6a6fb8', levels: HOEHLE },
+  { id: 'fluss', color: '#2f8fb0', levels: FLUSS },
 ];
 
 export const ALL_LEVELS: LevelDef[] = WORLDS.flatMap((w) => w.levels);

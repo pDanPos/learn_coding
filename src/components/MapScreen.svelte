@@ -86,6 +86,8 @@
             <circle cx="-7" cy="-3" r="6" fill="#ff8fb1" /><circle cx="7" cy="4" r="6" fill="#c8a0ff" /><circle cx="-7" cy="-3" r="2.5" fill="#ffe27a" /><circle cx="7" cy="4" r="2.5" fill="#ffe27a" />
           {:else if w.id === 'hoehle'}
             <path d="M-4 -14 L4 -4 L-4 14 L-12 -4 Z" fill="#a5d8ff" /><path d="M7 -8 L13 0 L7 12 L1 0 Z" fill="#e0f2ff" />
+          {:else if w.id === 'fluss'}
+            <path d="M-16 6 q8 -6 16 0 t16 0" stroke="#a5d8ff" stroke-width="3" fill="none" stroke-linecap="round" /><path d="M0 -2 L13 -5 A13 13 0 1 1 11 -9 Z" fill="#ff5d73" transform="translate(-2 -6) scale(.8)" />
           {:else}
             <rect x="-3" y="4" width="6" height="12" rx="2" fill="#6b4a2e" /><circle cy="-4" r="12" fill="#1f5e3d" /><circle cx="6" cy="-8" r="3" fill="#ffe27a" />
           {/if}

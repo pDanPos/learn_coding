@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { flatten, parseLevel, run, slotsUsed } from './interpreter';
-import { ALL_LEVELS, HOEHLE, START, WALD, WIESE } from './levels';
+import { ALL_LEVELS, FLUSS, HOEHLE, START, WALD, WIESE } from './levels';
+import { runRules, solveRules } from './rules';
 import { solve } from './solver';
 import { LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, isLoop, type Block } from './types';
 
@@ -8,7 +9,12 @@ describe('alle Level', () => {
   for (const def of ALL_LEVELS) {
     it(`${def.id} lässt sich einlesen und ist lösbar`, () => {
       const lvl = parseLevel(def);
-      if (def.solution) {
+      if (def.mode === 'rules') {
+        const sol = def.solutionRules!;
+        expect(sol.length).toBe(def.rules!.length);
+        for (const r of sol) if (r.then) expect(def.palette).toContain(r.then);
+        expect(runRules(lvl, sol).outcome).toBe('success');
+      } else if (def.solution) {
         expect(slotsUsed(def.solution)).toBeLessThanOrEqual(def.slots);
         for (const b of def.solution) {
           if (isLoop(b)) {
@@ -139,5 +145,44 @@ describe('Kristallhöhle', () => {
   it('hoehle-5 startet mit einer fehlerhaften Zauberkiste', () => {
     const def = HOEHLE.find((d) => d.id === 'hoehle-5')!;
     expect(run(parseLevel(def), def.prefilled!, { magic: def.prefilledMagic }).outcome).not.toBe('success');
+  });
+});
+
+describe('Seerosenfluss', () => {
+  it('alle Level sind im Regel-Modus', () => {
+    expect(FLUSS.every((d) => d.mode === 'rules')).toBe(true);
+  });
+
+  it('ohne Regeln fliegt Funki nur geradeaus und kommt nicht ans Ziel', () => {
+    for (const def of FLUSS) {
+      const empty = def.rules!.map(() => ({ when: null, then: null }));
+      expect(runRules(parseLevel(def), empty).outcome).not.toBe('success');
+    }
+  });
+
+  it('der Löser findet zu jedem Level Regeln', () => {
+    for (const def of FLUSS) expect(solveRules(parseLevel(def))).not.toBeNull();
+  });
+
+  it('eine Regel gilt immer wieder (Treppe in fluss-3)', () => {
+    const def = FLUSS.find((d) => d.id === 'fluss-3')!;
+    const turns = runRules(parseLevel(def), def.solutionRules!).events.filter((e) => e.kind === 'turn');
+    expect(turns.length).toBe(6);
+  });
+
+  it('fluss-5 startet mit einer falschen Regel, die rot markiert wird', () => {
+    const def = FLUSS.find((d) => d.id === 'fluss-5')!;
+    const res = runRules(parseLevel(def), def.rules!);
+    expect(res.outcome).toBe('bump');
+    expect(res.errorRef).toEqual({ i: 2 });
+  });
+
+  it('im Kreis fliegen wird erkannt', () => {
+    const def = { id: 'k', map: ['L...', 'Sr.b'], mode: 'rules' as const, palette: [], slots: 0, intro: '' };
+    const res = runRules(parseLevel(def), [
+      { when: 'r', then: 'right' },
+      { when: 'b', then: 'left' },
+    ]);
+    expect(res.outcome).toBe('loop');
   });
 });

@@ -32,6 +32,16 @@ export const LOOP_MAX = 6;
 export const LOOP_BODY_MAX = 3;
 export const MAGIC_MAX = 4;
 
+/** Farbige Seerosen im Seerosenfluss (r = rot, b = blau, y = gelb) */
+export type Pad = 'r' | 'b' | 'y';
+export const PADS: Pad[] = ['r', 'b', 'y'];
+
+/** Regel im Seerosenfluss: Wenn Funki auf dieser Seerose ist, dann fliegt sie in diese Richtung weiter */
+export interface Rule {
+  when: Pad | null;
+  then: Dir | null;
+}
+
 export interface Pos {
   x: number;
   y: number;
@@ -45,6 +55,7 @@ export interface Pos {
  *   R  Stein (blockiert)
  *   S  Startfeld der Figur
  *   L  Laterne (begehbar, soll angezündet werden)
+ *   r b y  farbige Seerosen (Seerosenfluss, begehbar)
  */
 export interface LevelDef {
   id: string;
@@ -54,7 +65,13 @@ export interface LevelDef {
   /** Wie viele Karten die Raupe höchstens haben darf (eine Wiederhole-Karte zählt mit ihrem Inhalt) */
   slots: number;
   /** 'direct': jede Karte wirkt sofort (Welt 0). Standard: erst planen, dann Start */
-  mode?: 'plan' | 'direct';
+  mode?: 'plan' | 'direct' | 'rules';
+  /** 'rules' (Seerosenfluss): Startrichtung, in die Funki von allein fliegt */
+  heading?: Dir;
+  /** 'rules': die Regel-Zeilen zu Beginn (when = null: Farbe darf das Kind wählen) */
+  rules?: Rule[];
+  /** 'rules': Musterlösung */
+  solutionRules?: Rule[];
   /** Bereits gelegte Raupe (für Käfer-such-Level) */
   prefilled?: Block[];
   /** Bereits gefüllte Zauberkiste */

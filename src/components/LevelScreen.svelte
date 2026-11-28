@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { parseLevel, run, slotsUsed, type StepEvent } from '../engine/interpreter';
+  import { rulesPath, runRules, solveRules } from '../engine/rules';
   import { pathOf, solve } from '../engine/solver';
-  import { isLoop, LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, type Block, type Card, type Command, type LevelDef, type Loop, type Pos, type Ref } from '../engine/types';
+  import { isLoop, LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, PADS, type Block, type Card, type Command, type Dir, type LevelDef, type Loop, type Pos, type Ref, type Rule } from '../engine/types';
   import { P } from '../lib/phrases';
   import { sfx } from '../lib/sound';
   import { speak } from '../lib/speech';
@@ -13,6 +14,7 @@
   import Character from './Character.svelte';
   import Icon from './Icon.svelte';
   import MagicBox from './MagicBox.svelte';
+  import RuleList from './RuleList.svelte';
 
   let {
     def,
@@ -36,6 +38,18 @@
   // svelte-ignore state_referenced_locally
   let magic: Command[] = $state([...(def.prefilledMagic ?? [])]);
   let boxOpen = $state(false);
+  // Seerosenfluss: Funki fliegt von allein, die Kinder legen Wenn-dann-Regeln
+  // svelte-ignore state_referenced_locally
+  const rulesMode = def.mode === 'rules';
+  // svelte-ignore state_referenced_locally
+  const initialRules = (): Rule[] => (def.rules ?? []).map((r) => ({ ...r }));
+  let rules: Rule[] = $state(initialRules());
+  // svelte-ignore state_referenced_locally
+  const fixedColors = (def.rules ?? []).map((r) => r.when !== null);
+  const padsHere = PADS.filter((p) => level.tiles.some((row) => row.includes(p)));
+  let ruleSel = $state(-1);
+  // svelte-ignore state_referenced_locally
+  let heading: Dir | null = $state(rulesMode ? (def.heading ?? 'right') : null);
   let boxSel = $state(-1);
   /** Ausgewähltes Raupenteil; eine ausgewählte Wiederhole-Karte ({ i }) nimmt neue Karten auf */
   let selected: Ref | null = $state(null);
@@ -49,7 +63,7 @@
   let celebrate = $state(false);
   // Beim Käfer-Level zählt der erste Probelauf nicht als Versuch
   // svelte-ignore state_referenced_locally
-  let failures = $state(def.prefilled ? -1 : 0);
+  let failures = $state(def.prefilled || def.rules?.some((r) => r.then) ? -1 : 0);
   let hint: Pos[] | null = $state(null);
   let wonStars = $state(0);
   let cancelled = false;
@@ -65,6 +79,32 @@
     pos = { ...level.start };
     lit = level.lanterns.map(() => false);
     errorRef = null;
+    if (rulesMode) heading = def.heading ?? 'right';
+  }
+
+  /** Seerosenfluss: Pfeil in die ausgewählte oder die erste leere Regel legen */
+  function tapRuleCard(card: Card) {
+    if (card !== 'up' && card !== 'down' && card !== 'left' && card !== 'right') return;
+    resetBoard();
+    let i = ruleSel >= 0 ? ruleSel : rules.findIndex((r) => !r.then);
+    if (i < 0) return say(P.rulesFull);
+    rules[i].then = card;
+    ruleSel = -1;
+  }
+
+  function tapPad(i: number) {
+    if (running || fixedColors[i]) return;
+    sfx.tap();
+    resetBoard();
+    const cur = rules[i].when;
+    const k = cur ? padsHere.indexOf(cur) : -1;
+    rules[i].when = padsHere[(k + 1) % padsHere.length];
+  }
+
+  function selectRule(i: number) {
+    if (running) return;
+    sfx.tap();
+    ruleSel = ruleSel === i ? -1 : i;
   }
 
   /** Ist gerade eine Wiederhole-Karte geöffnet (nimmt Karten auf)? */
@@ -80,6 +120,7 @@
       if (card !== 'loop' && card !== 'magic') void stepDirect(card);
       return;
     }
+    if (rulesMode) return tapRuleCard(card);
     resetBoard();
 
     if (boxOpen) {
@@ -198,6 +239,10 @@
       lit[ev.lantern] = true;
       sfx.light();
       await sleep(550);
+    } else if (ev.kind === 'turn') {
+      heading = ev.dir;
+      sfx.tap();
+      await sleep(380);
     } else if (ev.kind === 'fizzle') {
       fizzling = true;
       sfx.fizzle();
@@ -247,9 +292,48 @@
     resetBoard();
   }
 
+  async function playRules() {
+    ruleSel = -1;
+    if (rules.some((r) => r.then && !r.when)) return say(P.ruleNoColor);
+    if (rules.every((r) => !r.then)) return say(P.rulesEmpty);
+    resetBoard();
+    running = true;
+    const result = runRules(level, rules);
+    await sleep(250);
+    for (const ev of result.events) {
+      if (cancelled) return;
+      await animate(ev);
+      if (ev.kind === 'move') active = null;
+    }
+    if (cancelled) return;
+    active = null;
+    if (result.outcome === 'success') {
+      await win();
+      running = false;
+      return;
+    }
+    failures++;
+    if (result.outcome === 'bump') {
+      errorRef = result.errorRef ?? null;
+      say(errorRef ? P.ruleBump : P.ruleBumpStart);
+    } else {
+      say(P.ruleLoop);
+    }
+    if (failures >= 2 && !hint) {
+      const sol = solveRules(level);
+      if (sol) {
+        hint = rulesPath(level, sol);
+        await sleep(3800);
+        if (!cancelled) say(P.hint);
+      }
+    }
+    running = false;
+  }
+
   async function play() {
     if (running) return;
     sfx.unlock();
+    if (rulesMode) return playRules();
     selected = null;
     if (program.length === 0) return say(P.empty);
     if (program.some((b) => isLoop(b) && b.body.length === 0)) return say(P.loopEmpty);
@@ -302,6 +386,8 @@
     program = [];
     selected = null;
     magic = [];
+    rules = initialRules().map((r, i) => (fixedColors[i] ? { when: r.when, then: null } : { when: null, then: null }));
+    ruleSel = -1;
     boxOpen = false;
     boxSel = -1;
     resetBoard();
@@ -329,7 +415,7 @@
   </aside>
 
   <main class="field">
-    <Board {level} theme={def.id.split('-')[0]} figure={profile.figure} {pos} {lit} {bumping} {fizzling} {celebrate} {hint} />
+    <Board {level} theme={def.id.split('-')[0]} figure={profile.figure} {pos} {lit} {bumping} {fizzling} {celebrate} {hint} {heading} />
   </main>
 
   <footer class="bottom">
@@ -347,6 +433,18 @@
       />
     {/if}
     <div class="row">
+    {#if rulesMode}
+      <RuleList
+        {rules}
+        fixed={fixedColors}
+        selected={ruleSel}
+        active={active?.i ?? -1}
+        error={errorRef?.i ?? -1}
+        disabled={running}
+        onpad={tapPad}
+        onselect={selectRule}
+      />
+    {:else}
     <Caterpillar
       {program}
       slots={direct ? program.length : def.slots}
@@ -359,6 +457,7 @@
       onremove={removeSeg}
       oncount={cycleCount}
     />
+    {/if}
     {#if direct}
       <button class="round big" onclick={restartDirect} disabled={running} aria-label="Von vorne">
         <Icon name="retry" />

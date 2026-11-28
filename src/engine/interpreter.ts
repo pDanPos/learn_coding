@@ -62,9 +62,10 @@ export type StepEvent =
   | { kind: 'move'; ref: Ref; round?: number; to: Pos }
   | { kind: 'bump'; ref: Ref; round?: number; at: Pos; toward: Pos }
   | { kind: 'light'; ref: Ref; round?: number; at: Pos; lantern: number }
-  | { kind: 'fizzle'; ref: Ref; round?: number; at: Pos };
+  | { kind: 'fizzle'; ref: Ref; round?: number; at: Pos }
+  | { kind: 'turn'; ref: Ref; round?: number; at: Pos; dir: Dir };
 
-export type Outcome = 'success' | 'bump' | 'unfinished';
+export type Outcome = 'success' | 'bump' | 'unfinished' | 'loop';
 
 export interface RunResult {
   events: StepEvent[];
