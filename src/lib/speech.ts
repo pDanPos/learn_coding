@@ -1,3 +1,5 @@
+import { phraseId } from './phrases';
+import { audio } from './sound';
 import type { Voice } from './store.svelte';
 
 /**
@@ -6,9 +8,93 @@ import type { Voice } from './store.svelte';
  * sowie „Markus“, „Viktor“ oder „Yannick“ (männlich). Unter Einstellungen → Bedienungshilfen →
  * Gesprochene Inhalte → Stimmen lassen sich bessere (Premium-)Stimmen laden.
  *
- * Im Elternbereich kann pro Kind eine bestimmte Stimme fest gewählt werden (voiceName).
- * Ohne feste Wahl sucht das Spiel anhand des Namens eine weibliche oder männliche Stimme.
+ * Vorrang haben fertige Sprachdateien, die beim Veröffentlichen mit der freien
+ * Sprachsynthese Piper erzeugt werden (public/audio/<female|male>/<id>.mp3).
+ * Nur wenn für einen Satz keine Datei existiert (z.B. beim lokalen Entwickeln),
+ * spricht die Sprachausgabe des Geräts. Das iPad gibt Web-Apps dafür oft nur
+ * eine einzige Stimme frei, deshalb die Dateien.
  */
+
+// ---- Fertige Sprachdateien ----
+let available: Set<string> | null = null;
+export let generatedVoices: Partial<Record<Voice, string>> = {};
+const indexReady = fetch('./audio/index.json')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((d) => {
+    available = new Set(d?.ids ?? []);
+    generatedVoices = d?.voices ?? {};
+  })
+  .catch(() => {
+    available = new Set();
+  });
+
+const buffers = new Map<string, Promise<AudioBuffer | null>>();
+let current: AudioBufferSourceNode | null = null;
+let playToken = 0;
+const preloaded = new Set<Voice>();
+
+function loadBuffer(gender: Voice, id: string): Promise<AudioBuffer | null> {
+  const key = `${gender}/${id}`;
+  let b = buffers.get(key);
+  if (!b) {
+    b = fetch(`./audio/${key}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((data) => {
+        const ctx = audio();
+        return ctx ? ctx.decodeAudioData(data) : null;
+      })
+      .catch(() => {
+        buffers.delete(key);
+        return null;
+      });
+    buffers.set(key, b);
+  }
+  return b;
+}
+
+/** Lädt alle Sätze einer Stimme vorab (schnellere Ansagen, danach offline verfügbar) */
+function preload(gender: Voice) {
+  if (preloaded.has(gender) || !available) return;
+  preloaded.add(gender);
+  for (const id of available) void loadBuffer(gender, id);
+}
+
+function stopFile() {
+  playToken++;
+  try {
+    current?.stop();
+  } catch {
+    // war schon zu Ende
+  }
+  current = null;
+}
+
+function playFile(text: string, gender: Voice): boolean {
+  const id = phraseId(text);
+  if (!available?.has(id)) return false;
+  preload(gender);
+  const token = ++playToken;
+  void loadBuffer(gender, id).then((buf) => {
+    const ctx = audio();
+    if (!buf || !ctx || token !== playToken) return;
+    try {
+      current?.stop();
+    } catch {
+      // ignorieren
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start();
+    current = src;
+  });
+  return true;
+}
+
+export function hasGeneratedVoices(): Promise<boolean> {
+  return indexReady.then(() => (available?.size ?? 0) > 0);
+}
+
 const FEMALE = ['anna', 'helena', 'petra', 'katja', 'marlene', 'vicki', 'sandy', 'shelley', 'grandma', 'hedda', 'flo'];
 const MALE = ['markus', 'martin', 'yannick', 'viktor', 'victor', 'conrad', 'hans', 'stefan', 'eddy', 'reed', 'rocko', 'grandpa'];
 
@@ -61,8 +147,12 @@ export function pickVoice(who: Speaker): { voice: SpeechSynthesisVoice | null; e
 }
 
 export function speak(text: string, who: Speaker) {
-  if (typeof speechSynthesis === 'undefined' || !text) return;
-  speechSynthesis.cancel();
+  if (!text) return;
+  const g = typeof who === 'string' ? who : who.voice;
+  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  if (playFile(text, g)) return;
+  stopFile();
+  if (typeof speechSynthesis === 'undefined') return;
   const u = new SpeechSynthesisUtterance(text);
   const gender = typeof who === 'string' ? who : who.voice;
   const { voice, exact } = pickVoice(who);
@@ -79,6 +169,7 @@ export function speak(text: string, who: Speaker) {
 }
 
 export function stopSpeaking() {
+  stopFile();
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }
 

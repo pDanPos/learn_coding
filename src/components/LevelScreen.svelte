@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { P } from '../lib/phrases';
   import { onDestroy } from 'svelte';
   import { parseLevel, run } from '../engine/interpreter';
   import { pathOf, solve } from '../engine/solver';
@@ -63,7 +64,7 @@
     } else if (program.length < def.slots) {
       program.push(cmd);
     } else {
-      say('Die Raupe ist schon lang genug. Tippe auf ein Teil, um es auszutauschen.');
+      say(P.full);
     }
   }
 
@@ -86,7 +87,7 @@
     sfx.unlock();
     selected = -1;
     if (program.length === 0) {
-      say('Die Raupe ist noch leer. Tippe auf die Karten an der Seite.');
+      say(P.empty);
       return;
     }
     resetBoard();
@@ -129,7 +130,7 @@
         profile.stars[def.id] = wonStars;
         save();
       }
-      say(['Super gemacht! Es leuchtet!', 'Juhu! Das hast du super gemacht!', 'Wunderbar! Alles hell!'][Math.floor(Math.random() * 3)]);
+      say(P.win[Math.floor(Math.random() * P.win.length)]);
       await sleep(900);
       running = false;
       return;
@@ -138,18 +139,18 @@
     failures++;
     if (result.outcome === 'bump') {
       errorIdx = result.errorIndex ?? -1;
-      say('Hoppla, da komme ich nicht durch! Das rote Raupenteil war es. Versuch es nochmal.');
+      say(P.bump);
     } else if (lit.some((l) => !l) && lit.some((l) => l)) {
-      say('Fast! Eine Laterne ist noch dunkel.');
+      say(P.oneDark);
     } else {
-      say('Fast! Die Laterne ist noch dunkel. Ich brauche noch einen Plan bis zur Laterne und den Stern.');
+      say(P.stillDark);
     }
     if (failures >= 2 && !hint) {
       const sol = solve(level);
       if (sol) {
         hint = pathOf(level, sol);
         await sleep(3800);
-        if (!cancelled) say('Kleiner Tipp: Folge der gepunkteten Spur.');
+        if (!cancelled) say(P.hint);
       }
     }
     running = false;

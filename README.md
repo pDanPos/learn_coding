@@ -9,7 +9,7 @@ zu einer „Raupe“ zusammen, drücken Start und sehen zu, ob ihr Plan aufgeht.
 - **Welt 1 „Blumenwiese“** mit 5 Leveln: Reihenfolge planen, Hindernisse umfliegen, zwei Laternen, ein Käfer-such-Level.
 - **Profile** mit Tierbild (Fuchs, Eule, Bär, Katze), bis zu vier Kinder.
 - **Figuren-Werkstatt:** Funki wählen oder eine eigene Figur aus Form, Farbe, Augen und Extra bauen.
-- **Generierte Sprachansagen** über die Sprachsynthese des iPads, im Elternbereich pro Kind weiblich oder männlich.
+- **Generierte Sprachansagen** mit einer weiblichen (Kerstin) und einer männlichen Stimme (Thorsten), im Elternbereich pro Kind wählbar. Die Sprachdateien erzeugt der Build mit der freien Sprachsynthese [Piper](https://github.com/rhasspy/piper); ohne diese Dateien (z.B. beim lokalen Entwickeln) spricht die Sprachausgabe des Geräts.
 - **Elternbereich** (Schloss lange drücken): Stimme, Fortschritt zurücksetzen, Profil löschen.
 - **Hilfe:** Nach zwei Fehlversuchen zeigt eine gepunktete Spur den Weg.
 - Läuft als Web-App, lässt sich auf den Home-Bildschirm legen und funktioniert offline.
@@ -53,5 +53,8 @@ dass jedes Level mit den erlaubten Karten lösbar ist.
 2. Nach jedem Push auf `main` wird die App unter `https://<benutzer>.github.io/learn_coding/` veröffentlicht.
 3. Auf dem iPad in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“.
 
-Tipp für schönere Stimmen: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch
-und dort eine „Premium“- oder „Erweitert“-Stimme laden. Das Spiel nimmt automatisch die beste vorhandene.
+## Neue Sätze
+
+Alle gesprochenen Sätze stehen in `src/lib/phrases.ts` (die Level-Ansagen in `src/engine/levels.ts`).
+Beim Veröffentlichen listet `scripts/list-phrases.ts` alle Sätze auf, und `scripts/gen_audio.py`
+erzeugt daraus MP3-Dateien unter `public/audio/<female|male>/`. Neue Sätze bekommen so automatisch Ton.

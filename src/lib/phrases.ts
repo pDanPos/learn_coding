@@ -1,0 +1,36 @@
+/**
+ * Alle Sätze, die im Spiel gesprochen werden (außer den Level-Ansagen in levels.ts).
+ * Aus dieser Liste erzeugt der Build fertige Sprachdateien mit einer weiblichen
+ * und einer männlichen Stimme (siehe scripts/). Neue Sätze bitte immer hier eintragen.
+ */
+export const P = {
+  hello: 'Hallo! Schön, dass du da bist.',
+  whichAnimal: 'Welches Tier bist du? Tippe auf dein Tier.',
+  funkiOrOwn: 'Möchtest du mit Funki spielen, oder baust du dir deine eigene Figur?',
+  imFunki: 'Hallo, ich bin Funki!',
+  buildOwn: 'Bau dir deine eigene Figur! Wähle Form, Farbe, Augen und etwas Schönes für den Kopf.',
+  goFunki: 'Los gehts mit Funki!',
+  goOwn: 'Was für eine tolle Figur! Los gehts!',
+  voiceTest: 'Hallo, so klinge ich.',
+  full: 'Die Raupe ist schon lang genug. Tippe auf ein Teil, um es auszutauschen.',
+  empty: 'Die Raupe ist noch leer. Tippe auf die Karten an der Seite.',
+  win: ['Super gemacht! Es leuchtet!', 'Juhu! Das hast du super gemacht!', 'Wunderbar! Alles hell!'],
+  bump: 'Hoppla, da komme ich nicht durch! Das rote Raupenteil war es. Versuch es nochmal.',
+  oneDark: 'Fast! Eine Laterne ist noch dunkel.',
+  stillDark: 'Fast! Die Laterne ist noch dunkel. Ich muss bis zur Laterne fliegen und dann den Stern nehmen.',
+  hint: 'Kleiner Tipp: Folge der gepunkteten Spur.',
+} as const;
+
+export function allPhrases(): string[] {
+  return Object.values(P).flatMap((v) => (typeof v === 'string' ? [v] : [...v]));
+}
+
+/** Kurzer, stabiler Dateiname für einen Satz (FNV-1a, 32 Bit) */
+export function phraseId(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}

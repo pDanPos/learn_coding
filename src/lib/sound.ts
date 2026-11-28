@@ -1,9 +1,14 @@
 /** Kleine Geräusche, direkt im Browser erzeugt (keine Audiodateien nötig). */
 let ctx: AudioContext | null = null;
 
-function audio(): AudioContext | null {
+export function audio(): AudioContext | null {
   try {
-    ctx ??= new AudioContext();
+    if (!ctx) {
+      // iPad: Töne und Ansagen auch abspielen, wenn das Gerät auf lautlos steht
+      const nav = navigator as Navigator & { audioSession?: { type: string } };
+      if (nav.audioSession) nav.audioSession.type = 'playback';
+      ctx = new AudioContext();
+    }
     if (ctx.state === 'suspended') void ctx.resume();
     return ctx;
   } catch {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { P } from '../lib/phrases';
   import { sfx } from '../lib/sound';
   import { speak } from '../lib/speech';
   import {
@@ -34,13 +35,13 @@
   function chooseFunki() {
     sfx.tap();
     useFunki = true;
-    speak('Hallo, ich bin Funki!', profile);
+    speak(P.imFunki, profile);
   }
 
   function chooseOwn() {
     sfx.tap();
     useFunki = false;
-    speak('Bau dir deine eigene Figur! Wähle Form, Farbe, Augen und etwas Schönes für den Kopf.', profile);
+    speak(P.buildOwn, profile);
   }
 
   function done() {
@@ -48,7 +49,7 @@
     profile.lastCustom = { ...draft };
     profile.figure = useFunki ? { kind: 'funki' } : { ...draft };
     save();
-    speak(useFunki ? 'Los gehts mit Funki!' : 'Was für eine tolle Figur! Los gehts!', profile);
+    speak(useFunki ? P.goFunki : P.goOwn, profile);
     ondone();
   }
 

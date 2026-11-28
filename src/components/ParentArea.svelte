@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { describeVoice, germanVoices, guessGender, speak, voiceLabel } from '../lib/speech';
+  import { P } from '../lib/phrases';
+  import { describeVoice, generatedVoices, hasGeneratedVoices, speak } from '../lib/speech';
   import { app, deleteProfile, save, type Voice } from '../lib/store.svelte';
   import Avatar from './Avatar.svelte';
 
@@ -9,25 +10,9 @@
 
   const names = { fox: 'Fuchs', owl: 'Eule', bear: 'Bär', cat: 'Katze' } as const;
 
-  // Liste der deutschen iPad-Stimmen (iOS liefert sie manchmal erst nach kurzer Zeit)
-  // id = voiceURI, weil mehrere Stimmen denselben Namen haben können
-  let voiceNames: { id: string; name: string; gender: Voice | null }[] = $state([]);
-  function loadVoices() {
-    const seen = new Set<string>();
-    const list: typeof voiceNames = [];
-    for (const v of germanVoices()) {
-      const id = v.voiceURI || v.name;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      list.push({ id, name: voiceLabel(v), gender: guessGender(v) });
-    }
-    voiceNames = list;
-  }
-  loadVoices();
-  setTimeout(loadVoices, 500);
-  setTimeout(loadVoices, 1500);
-
-  // Kleiner Zähler, damit die Anzeige der gewählten Stimme neu berechnet wird
+  // Sind fertige Sprachdateien vorhanden, sprechen diese; sonst die Stimme des Geräts
+  let generated = $state(false);
+  hasGeneratedVoices().then((v) => (generated = v));
   let tick = $state(0);
 
   function setVoice(id: string, v: Voice) {
@@ -37,22 +22,13 @@
     p.voiceName = undefined;
     save();
     tick++;
-    speak('Hallo, so klinge ich.', p);
+    speak(P.voiceTest, p);
   }
 
-  function setVoiceName(id: string, name: string) {
-    const p = app.profiles.find((x) => x.id === id);
-    if (!p) return;
-    p.voiceName = name || undefined;
-    const g = voiceNames.find((v) => v.id === name)?.gender;
-    if (g) p.voice = g;
-    save();
-    tick++;
-    speak('Hallo, so klinge ich.', p);
+  function voiceInfo(v: Voice, _tick: number, gen: boolean) {
+    if (gen && generatedVoices[v]) return `Es spricht: ${v === 'female' ? 'Kerstin' : 'Thorsten'} (erzeugte Sprachdateien)`;
+    return `Es spricht: ${describeVoice(v)} (Sprachausgabe des iPads)`;
   }
-
-  const label = (v: { name: string; gender: Voice | null }) =>
-    v.name + (v.gender === 'female' ? ' (weiblich)' : v.gender === 'male' ? ' (männlich)' : '');
 
   function reset(id: string) {
     const p = app.profiles.find((x) => x.id === id);
@@ -87,20 +63,9 @@
               <button class:on={p.voice === 'female'} onclick={() => setVoice(p.id, 'female')}>Weiblich</button>
               <button class:on={p.voice === 'male'} onclick={() => setVoice(p.id, 'male')}>Männlich</button>
             </div>
+            <button onclick={() => speak(P.voiceTest, p)}>Anhören</button>
           </div>
-          <div class="voice">
-            <label for="voice-{p.id}">Bestimmte Stimme</label>
-            <select id="voice-{p.id}" value={p.voiceName ?? ''} onchange={(e) => setVoiceName(p.id, e.currentTarget.value)}>
-              <option value="">Automatisch</option>
-              {#each voiceNames as v (v.id)}
-                <option value={v.id}>{label(v)}</option>
-              {/each}
-            </select>
-            <button onclick={() => speak('Hallo, so klinge ich.', p)}>Anhören</button>
-          </div>
-          {#key tick}
-            <p class="muted small">Es spricht: {describeVoice(p)}</p>
-          {/key}
+          <p class="muted small">{voiceInfo(p.voice, tick, generated)}</p>
         </div>
         <div class="danger">
           {#if confirmReset === p.id}
@@ -123,9 +88,7 @@
       <h2>Tipps</h2>
       <ul>
         <li><b>Als App installieren:</b> In Safari auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Danach startet das Spiel im Vollbild und funktioniert auch ohne Internet.</li>
-        <li><b>Schönere Stimmen:</b> Auf dem iPad unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch eine „Premium“- oder „Erweitert“-Stimme laden (z.B. Anna oder Markus). Das Spiel nimmt automatisch die beste vorhandene.</li>
-        <li><b>Neue Stimme geladen, aber nicht in der Liste?</b> Das Spiel ganz schließen (vom unteren Rand nach oben wischen und Funki wegschieben) und neu starten. Das iPad merkt sich die Stimmenliste sonst bis zum Neustart. <button onclick={loadVoices}>Liste neu laden</button></li>
-        <li><b>Kein Ton?</b> Stummschalter und Lautstärke prüfen. Ansagen starten erst nach dem ersten Tippen.</li>
+        <li><b>Kein Ton?</b> Lautstärke prüfen und den Stummschalter bzw. den Stumm-Modus im Kontrollzentrum ausschalten. Ansagen starten erst nach dem ersten Tippen.</li>
         <li>Alle Daten bleiben auf diesem iPad. Es gibt keine Konten und keine Werbung.</li>
       </ul>
     </section>
@@ -211,16 +174,6 @@
   }
   .seg {
     display: inline-flex;
-  }
-  select {
-    font: inherit;
-    font-size: 15px;
-    padding: 8px 10px;
-    border-radius: 12px;
-    border: 1px solid #c9cde8;
-    background: #ffffff;
-    color: #1d2147;
-    max-width: 100%;
   }
   .seg button:first-child {
     border-radius: 12px 0 0 12px;

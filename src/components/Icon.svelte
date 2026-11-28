@@ -30,9 +30,11 @@
 </svg>
 
 <style>
+  /* Breite statt Höhe: Safari löst Prozent-Höhen in Knöpfen nicht immer auf */
   svg {
     width: 100%;
-    height: 100%;
+    height: auto;
+    aspect-ratio: 1;
     display: block;
   }
 </style>

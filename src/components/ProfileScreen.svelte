@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { P } from '../lib/phrases';
   import { AVATARS, app, createProfile, type Avatar as AvatarT, type Profile } from '../lib/store.svelte';
   import { speak } from '../lib/speech';
   import { sfx } from '../lib/sound';
@@ -15,20 +16,20 @@
   function choose(p: Profile) {
     sfx.unlock();
     app.currentId = p.id;
-    speak('Hallo! Schön, dass du da bist.', p);
+    speak(P.hello, p);
     onchosen(p);
   }
 
   function startNew() {
     sfx.unlock();
     picking = true;
-    speak('Welches Tier bist du? Tippe auf dein Tier.', 'female');
+    speak(P.whichAnimal, 'female');
   }
 
   function pick(a: AvatarT) {
     sfx.tap();
     const p = createProfile(a);
-    speak('Möchtest du mit Funki spielen, oder baust du dir deine eigene Figur?', p);
+    speak(P.funkiOrOwn, p);
     oncreated(p);
   }
 </script>
@@ -44,7 +45,7 @@
       {/each}
       {#if free.length}
         <button class="who add" onclick={startNew} aria-label="Neues Profil">
-          <Icon name="plus" />
+          <span class="plus"><Icon name="plus" /></span>
         </button>
       {/if}
     </div>
@@ -107,9 +108,15 @@
     display: block;
   }
   .add {
+    position: relative;
     color: #ffffff;
-    padding: 28%;
     border-style: dashed;
+  }
+  /* absolut platziert, damit Safari dem Symbol eine feste Größe gibt */
+  .plus {
+    position: absolute;
+    inset: 30%;
+    display: block;
   }
   .back {
     position: absolute;
