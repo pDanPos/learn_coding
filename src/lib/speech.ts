@@ -31,8 +31,10 @@ export function germanVoices(): SpeechSynthesisVoice[] {
   return refreshVoices();
 }
 
-function quality(v: SpeechSynthesisVoice): number {
-  const n = v.name.toLowerCase();
+// Auf dem iPad heißen Premium- und Standardstimme oft gleich („Anna“);
+// unterscheiden lassen sie sich nur über die voiceURI (z.B. com.apple.voice.premium.de-DE.Anna)
+export function quality(v: SpeechSynthesisVoice): number {
+  const n = (v.name + ' ' + v.voiceURI).toLowerCase();
   if (n.includes('premium')) return 2;
   if (n.includes('enhanced') || n.includes('erweitert')) return 1;
   return 0;
@@ -50,7 +52,7 @@ export function pickVoice(who: Speaker): { voice: SpeechSynthesisVoice | null; e
   const gender = typeof who === 'string' ? who : who.voice;
   const wanted = typeof who === 'string' ? undefined : who.voiceName;
   if (wanted) {
-    const v = voices.find((x) => x.name === wanted) ?? voices.find((x) => x.voiceURI === wanted);
+    const v = voices.find((x) => x.voiceURI === wanted) ?? voices.find((x) => x.name === wanted);
     if (v) return { voice: v, exact: true };
   }
   const matches = voices.filter((v) => guessGender(v) === gender).sort((a, b) => quality(b) - quality(a));
@@ -83,5 +85,11 @@ export function stopSpeaking() {
 export function describeVoice(who: Speaker): string {
   const { voice, exact } = pickVoice(who);
   if (!voice) return 'Keine deutsche Stimme gefunden';
-  return exact ? voice.name : `${voice.name} (verstellt, keine passende Stimme gefunden)`;
+  return exact ? voiceLabel(voice) : `${voiceLabel(voice)} (verstellt, keine passende Stimme gefunden)`;
+}
+
+export function voiceLabel(v: SpeechSynthesisVoice): string {
+  const q = quality(v);
+  const hasQ = /premium|enhanced|erweitert/i.test(v.name);
+  return v.name + (hasQ ? '' : q === 2 ? ' (Premium)' : q === 1 ? ' (Erweitert)' : '');
 }

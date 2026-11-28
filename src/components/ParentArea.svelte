@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { describeVoice, germanVoices, guessGender, speak } from '../lib/speech';
+  import { describeVoice, germanVoices, guessGender, speak, voiceLabel } from '../lib/speech';
   import { app, deleteProfile, save, type Voice } from '../lib/store.svelte';
   import Avatar from './Avatar.svelte';
 
@@ -10,9 +10,18 @@
   const names = { fox: 'Fuchs', owl: 'Eule', bear: 'Bär', cat: 'Katze' } as const;
 
   // Liste der deutschen iPad-Stimmen (iOS liefert sie manchmal erst nach kurzer Zeit)
-  let voiceNames: { name: string; gender: Voice | null }[] = $state([]);
+  // id = voiceURI, weil mehrere Stimmen denselben Namen haben können
+  let voiceNames: { id: string; name: string; gender: Voice | null }[] = $state([]);
   function loadVoices() {
-    voiceNames = germanVoices().map((v) => ({ name: v.name, gender: guessGender(v) }));
+    const seen = new Set<string>();
+    const list: typeof voiceNames = [];
+    for (const v of germanVoices()) {
+      const id = v.voiceURI || v.name;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      list.push({ id, name: voiceLabel(v), gender: guessGender(v) });
+    }
+    voiceNames = list;
   }
   loadVoices();
   setTimeout(loadVoices, 500);
@@ -35,7 +44,7 @@
     const p = app.profiles.find((x) => x.id === id);
     if (!p) return;
     p.voiceName = name || undefined;
-    const g = voiceNames.find((v) => v.name === name)?.gender;
+    const g = voiceNames.find((v) => v.id === name)?.gender;
     if (g) p.voice = g;
     save();
     tick++;
@@ -83,8 +92,8 @@
             <label for="voice-{p.id}">Bestimmte Stimme</label>
             <select id="voice-{p.id}" value={p.voiceName ?? ''} onchange={(e) => setVoiceName(p.id, e.currentTarget.value)}>
               <option value="">Automatisch</option>
-              {#each voiceNames as v (v.name)}
-                <option value={v.name}>{label(v)}</option>
+              {#each voiceNames as v (v.id)}
+                <option value={v.id}>{label(v)}</option>
               {/each}
             </select>
             <button onclick={() => speak('Hallo, so klinge ich.', p)}>Anhören</button>

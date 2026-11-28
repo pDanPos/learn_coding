@@ -54,7 +54,17 @@
   {/if}
 
   {#if parents}
-    <ParentArea onclose={() => (parents = false)} />
+    <!-- Falls im Elternbereich etwas schiefgeht, bleibt das Spiel bedienbar -->
+    <svelte:boundary>
+      <ParentArea onclose={() => (parents = false)} />
+      {#snippet failed(error)}
+        <div class="oops" role="dialog">
+          <p>Der Elternbereich konnte nicht geöffnet werden.</p>
+          <p class="small">{String((error as Error)?.message ?? error)}</p>
+          <button onclick={() => (parents = false)}>Schließen</button>
+        </div>
+      {/snippet}
+    </svelte:boundary>
   {/if}
 
   <div class="rotate" aria-hidden="true">
@@ -73,6 +83,26 @@
   }
   .rotate {
     display: none;
+  }
+  .oops {
+    position: fixed;
+    inset: 20% 20% auto;
+    z-index: 30;
+    background: #f5f6fb;
+    color: #1d2147;
+    border-radius: 20px;
+    padding: 20px 24px;
+  }
+  .oops .small {
+    font-size: 13px;
+    color: #5a5f86;
+  }
+  .oops button {
+    font-size: 16px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    border: 1px solid #c9cde8;
+    background: #ffffff;
   }
   /* Hochformat: Bitte drehen */
   @media (orientation: portrait) and (max-width: 900px) {
