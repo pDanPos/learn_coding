@@ -129,7 +129,7 @@
         profile.stars[def.id] = wonStars;
         save();
       }
-      say(['Super gemacht! Es leuchtet!', 'Juhu! Das hast du toll programmiert!', 'Wunderbar! Alles hell!'][Math.floor(Math.random() * 3)]);
+      say(['Super gemacht! Es leuchtet!', 'Juhu! Das hast du super gemacht!', 'Wunderbar! Alles hell!'][Math.floor(Math.random() * 3)]);
       await sleep(900);
       running = false;
       return;
