@@ -99,7 +99,7 @@ export const WIESE: LevelDef[] = [
     slots: 7,
     prefilled: ['right', 'up', 'right', 'right', 'right', 'light'],
     intro:
-      'Oh nein, in meinem Plan ist ein Käfer! Drück erst auf Start und schau, wo es schiefgeht. Tippe dann auf ein Raupenteil und danach auf einen neuen Pfeil, um es auszutauschen.',
+      'Oh nein, in meinem Plan ist ein Fehler! Drück erst auf Start und schau, wo es schiefgeht. Tippe dann auf ein Raupenteil und danach auf einen neuen Pfeil, um es auszutauschen.',
   },
 ];
 

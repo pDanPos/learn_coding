@@ -207,6 +207,7 @@
   .loophead {
     grid-row: 1;
     grid-column: 1;
+    justify-self: center;
     width: calc(var(--card) * 0.6);
     padding: 0;
     border: 0;
@@ -216,23 +217,31 @@
     width: 100%;
     display: block;
   }
+  /* großer Knopf für die Anzahl, gut mit Kinderfingern zu treffen */
   .dots {
     grid-row: 2;
     grid-column: 1;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 4px;
-    padding: 6px;
-    border: 0;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.25);
-    min-width: 44px;
-    min-height: 44px;
+    gap: 7px;
+    padding: 10px;
+    margin-top: 6px;
+    border: 3px solid #ffffff;
+    border-radius: 16px;
+    background: #c95f10;
+    width: calc(var(--card) * 1.05);
+    min-height: calc(var(--card) * 0.8);
     align-content: center;
+    justify-items: center;
+    box-shadow: 0 4px 0 #8f420a;
+  }
+  .dots:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #8f420a;
   }
   .dots span {
-    width: 11px;
-    height: 11px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
     background: #ffffff;
   }
