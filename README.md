@@ -15,7 +15,7 @@ zu einer „Raupe“ zusammen, drücken Start und sehen zu, ob ihr Plan aufgeht.
 - **Figuren-Werkstatt:** Funki wählen oder eine eigene Figur aus Form, Farbe, Augen und Extra bauen.
 - **Generierte Sprachansagen** mit einer weiblichen (Kerstin) und einer männlichen Stimme (Thorsten), im Elternbereich pro Kind wählbar. Die Sprachdateien erzeugt der Build mit der freien Sprachsynthese [Piper](https://github.com/rhasspy/piper); ohne diese Dateien (z.B. beim lokalen Entwickeln) spricht die Sprachausgabe des Geräts.
 - **Elternbereich** (Schloss lange drücken): Stimme, Fortschritt zurücksetzen, Profil löschen.
-- **Hilfe:** Nach zwei Fehlversuchen zeigt eine gepunktete Spur den Weg.
+- **Hilfe:** Nach zwei Fehlversuchen zeigt eine gepunktete Spur den Weg. Der Glühbirnen-Knopf oben rechts gibt jederzeit einen Tipp: Er zeigt den Weg und lässt die nächste richtige Karte leuchten (oder markiert ein falsches Teil rot, eine Seerose, deren Farbe nicht passt, oder den Start-Knopf). Wer einen Tipp nimmt, bekommt höchstens zwei Sterne.
 - Läuft als Web-App, lässt sich auf den Home-Bildschirm legen und funktioniert offline.
 
 ## Bedienung

@@ -127,6 +127,9 @@
   .seg.selected::after {
     border-color: #ffffff;
   }
+  .seg.error.selected::after {
+    border-color: #ff6b6b;
+  }
   .remove {
     position: absolute;
     top: -16px;

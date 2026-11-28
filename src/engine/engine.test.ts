@@ -3,7 +3,8 @@ import { flatten, parseLevel, run, slotsUsed } from './interpreter';
 import { ALL_LEVELS, FLUSS, HOEHLE, START, WALD, WIESE } from './levels';
 import { runRules, solveRules } from './rules';
 import { solve } from './solver';
-import { LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, isLoop, type Block } from './types';
+import { tipDirect, tipPlan, tipRules } from './tips';
+import { LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, PADS, isLoop, type Block, type Command, type Dir, type Loop, type Rule, type Step } from './types';
 
 describe('alle Level', () => {
   for (const def of ALL_LEVELS) {
@@ -184,5 +185,85 @@ describe('Seerosenfluss', () => {
       { when: 'b', then: 'left' },
     ]);
     expect(res.outcome).toBe('loop');
+  });
+});
+
+describe('Tipps', () => {
+  const play = (lvl: ReturnType<typeof parseLevel>) => {
+    // Kind befolgt nur Tipps: am Ende muss das Level gelöst sein
+    const program: Block[] = [];
+    const magic: Command[] = [];
+    for (let n = 0; n < 40; n++) {
+      const t = tipPlan(lvl, program, magic);
+      if (!t) throw new Error('kein Tipp');
+      if (t.kind === 'start') return run(lvl, program, { magic }).outcome;
+      if (t.kind === 'next') {
+        if (t.into === 'box') magic.push(t.card as Command);
+        else if (t.into === 'loop') (program[t.at!] as Loop).body.push(t.card as Step);
+        else program.push(t.card === 'loop' ? { repeat: LOOP_MIN, body: [] } : (t.card as Step));
+      } else if (t.kind === 'count') {
+        (program[t.i] as Loop).repeat++;
+      } else if (t.kind === 'wrong' && t.card && t.ref.i >= 0 && t.ref.j === undefined) {
+        program[t.ref.i] = t.card === 'loop' ? { repeat: LOOP_MIN, body: [] } : (t.card as Step);
+      } else throw new Error('unerwartet ' + t.kind);
+    }
+    return 'zu viele';
+  };
+
+  for (const def of ALL_LEVELS.filter((d) => !d.mode)) {
+    it(`${def.id}: nur mit Tipps lösbar`, () => expect(play(parseLevel(def))).toBe('success'));
+  }
+
+  it('ein falsches Teil wird gefunden', () => {
+    const def = WIESE.find((d) => d.id === 'wiese-5')!;
+    const t = tipPlan(parseLevel(def), def.prefilled!, []);
+    expect(t).toEqual({ kind: 'wrong', ref: { i: 1 }, card: 'right' });
+  });
+
+  it('Welt 0: Tipp von der aktuellen Stelle aus', () => {
+    for (const def of START) {
+      const lvl = parseLevel(def);
+      let pos = lvl.start;
+      let lit: number[] = [];
+      for (let n = 0; n < 20; n++) {
+        const t = tipDirect(lvl, pos, lit)!;
+        if (t.kind === 'start') break;
+        const res = run(lvl, [(t as { card: Command }).card], { from: { pos, lit } });
+        pos = res.pos;
+        lit = [...res.lit];
+      }
+      expect(lit.length).toBe(lvl.lanterns.length);
+    }
+  });
+
+  it('Seerosenfluss: nur mit Tipps lösbar, auch mit falscher Regel am Anfang', () => {
+    for (const def of FLUSS) {
+      const lvl = parseLevel(def);
+      const rules: Rule[] = def.rules!.map((r) => ({ ...r }));
+      const order = PADS.filter((p) => lvl.tiles.some((row) => row.includes(p)));
+      let done = false;
+      for (let n = 0; n < 30 && !done; n++) {
+        const t = tipRules(lvl, rules)!;
+        if (t.kind === 'start') done = true;
+        else if (t.kind === 'pad') rules[t.i].when = order[(order.indexOf(rules[t.i].when!) + 1) % order.length];
+        else if (t.kind === 'wrong') rules[t.ref.i].then = (t.card as Dir) ?? null;
+        else if (t.kind === 'next') rules[t.at!].then = t.card as Dir;
+      }
+      expect(done).toBe(true);
+      expect(runRules(lvl, rules).outcome).toBe('success');
+    }
+  });
+
+  it('Blumenwiese: falscher Anfang wird gefunden und repariert', () => {
+    const def = WIESE.find((d) => d.id === 'wiese-3')!;
+    const lvl = parseLevel(def);
+    const t = tipPlan(lvl, ['left'], []);
+    expect(t?.kind).toBe('wrong');
+  });
+
+  it('Seerosenfluss: andere Farbreihenfolge wird akzeptiert', () => {
+    const def = FLUSS.find((d) => d.id === 'fluss-4')!;
+    const t = tipRules(parseLevel(def), [{ when: 'r', then: null }, { when: 'y', then: null }]);
+    expect(t).toEqual({ kind: 'next', card: 'left', into: 'rule', at: 0 });
   });
 });

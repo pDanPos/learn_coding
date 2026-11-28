@@ -34,6 +34,17 @@ export const P = {
   ruleBump: 'Hoppla, da komme ich nicht durch! Die rote Regel war es. Versuch es nochmal.',
   ruleBumpStart: 'Hoppla, ich bin einfach geradeaus geflogen. Wo soll ich abbiegen?',
   ruleLoop: 'Ich fliege im Kreis herum! Ändere eine Regel.',
+  tipNext: 'Tipp: Die leuchtende Karte kommt als Nächstes.',
+  tipBox: 'Tipp: Die leuchtende Karte gehört in die Zauberkiste.',
+  tipLoop: 'Tipp: Die leuchtende Karte gehört in die Wiederhole-Karte.',
+  tipWrong: 'Tipp: Das rote Teil stimmt noch nicht. Tippe auf die leuchtende Karte, dann wird es ausgetauscht.',
+  tipRemove: 'Tipp: Das rote Teil ist zu viel. Nimm es mit dem Kreuz weg.',
+  tipBoxWrong: 'Tipp: In der Zauberkiste ist ein Teil falsch. Tippe auf die leuchtende Karte, dann wird es ausgetauscht.',
+  tipRuleWrong: 'Tipp: Der Pfeil in der roten Regel stimmt nicht. Tippe auf den leuchtenden Pfeil.',
+  tipCount: 'Tipp: Tippe auf die Punkte. Wie oft muss es wiederholt werden?',
+  tipPad: 'Tipp: Tippe auf die leuchtende Seerose, bis die richtige Farbe kommt.',
+  tipStart: 'Das sieht richtig aus! Drück auf Start.',
+  tipNone: 'Fang am besten nochmal von vorne an.',
 } as const;
 
 export function allPhrases(): string[] {

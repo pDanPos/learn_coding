@@ -10,6 +10,7 @@
     selected = -1,
     active = -1,
     error = -1,
+    glowPad = -1,
     disabled = false,
     onpad,
     onselect,
@@ -20,6 +21,8 @@
     selected?: number;
     active?: number;
     error?: number;
+    /** Tipp: diese Seerose leuchtet */
+    glowPad?: number;
     disabled?: boolean;
     onpad: (i: number) => void;
     onselect: (i: number) => void;
@@ -29,7 +32,7 @@
 <div class="rules">
   {#each rules as r, i (i)}
     <div class="rule" class:active={i === active} class:error={i === error} class:selected={i === selected}>
-      <button class="pad" class:fixed={fixed[i]} onclick={() => onpad(i)} disabled={disabled || fixed[i]} aria-label="Farbe der Seerose {i + 1}">
+      <button class="pad" class:glow={i === glowPad} class:fixed={fixed[i]} onclick={() => onpad(i)} disabled={disabled || fixed[i]} aria-label="Farbe der Seerose {i + 1}">
         <PadIcon pad={r.when} />
       </button>
       <svg class="then" viewBox="-20 -20 40 40" aria-hidden="true">
@@ -90,6 +93,19 @@
   }
   .act.slot {
     border: 3px dashed rgba(255, 255, 255, 0.55);
+  }
+  .rule.error.selected {
+    border-color: #ff6b6b;
+    box-shadow: 0 0 0 3px #ff6b6b;
+  }
+  .pad.glow {
+    animation: glow 0.9s ease-in-out infinite;
+  }
+  @keyframes glow {
+    50% {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 5px #ffe27a, 0 0 26px 8px rgba(255, 226, 122, 0.8);
+    }
   }
   .then {
     width: calc(var(--card) * 0.45);

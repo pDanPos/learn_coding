@@ -3,6 +3,7 @@
   import { parseLevel, run, slotsUsed, type StepEvent } from '../engine/interpreter';
   import { rulesPath, runRules, solveRules } from '../engine/rules';
   import { pathOf, solve } from '../engine/solver';
+  import { planPath, tipDirect, tipPlan, tipRules, type Tip } from '../engine/tips';
   import { isLoop, LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, PADS, type Block, type Card, type Command, type Dir, type LevelDef, type Loop, type Pos, type Ref, type Rule } from '../engine/types';
   import { P } from '../lib/phrases';
   import { sfx } from '../lib/sound';
@@ -66,6 +67,11 @@
   let failures = $state(def.prefilled || def.rules?.some((r) => r.then) ? -1 : 0);
   let hint: Pos[] | null = $state(null);
   let wonStars = $state(0);
+  // Tipp-Knopf: leuchtende Karte / Seerose / Start-Knopf; wer einen Tipp nimmt, bekommt höchstens 2 Sterne
+  let tipCard: Card | null = $state(null);
+  let tipPad = $state(-1);
+  let tipGo = $state(false);
+  let tipsUsed = $state(false);
   let cancelled = false;
   onDestroy(() => (cancelled = true));
 
@@ -95,6 +101,7 @@
   function tapPad(i: number) {
     if (running || fixedColors[i]) return;
     sfx.tap();
+    clearTip();
     resetBoard();
     const cur = rules[i].when;
     const k = cur ? padsHere.indexOf(cur) : -1;
@@ -113,9 +120,71 @@
     return -1;
   }
 
+  function clearTip() {
+    tipCard = null;
+    tipPad = -1;
+    tipGo = false;
+  }
+
+  function showTip() {
+    if (running) return;
+    sfx.tap();
+    clearTip();
+    tipsUsed = true;
+    let t: Tip | null;
+    if (direct) {
+      t = tipDirect(level, pos, lit.flatMap((l, i) => (l ? [i] : [])));
+    } else if (rulesMode) {
+      resetBoard();
+      t = tipRules(level, rules);
+      const sol = solveRules(level);
+      if (sol) hint = rulesPath(level, sol);
+    } else {
+      resetBoard();
+      t = tipPlan(level, program, magic);
+      hint = planPath(level);
+    }
+    if (!t) return say(P.tipNone);
+    boxSel = -1;
+    ruleSel = -1;
+    if (!direct) selected = null;
+    if (t.kind === 'start') {
+      tipGo = true;
+      say(direct ? P.tipNone : P.tipStart);
+    } else if (t.kind === 'next') {
+      tipCard = t.card;
+      boxOpen = t.into === 'box';
+      if (t.into === 'loop') selected = { i: t.at! };
+      if (t.into === 'rule') ruleSel = t.at!;
+      say(t.into === 'box' ? P.tipBox : t.into === 'loop' ? P.tipLoop : P.tipNext);
+    } else if (t.kind === 'wrong') {
+      errorRef = t.ref;
+      tipCard = t.card ?? null;
+      if (t.into === 'box') {
+        boxOpen = true;
+        boxSel = t.ref.m!;
+        say(t.card ? P.tipBoxWrong : P.tipRemove);
+      } else if (t.into === 'rule') {
+        ruleSel = t.ref.i;
+        say(P.tipRuleWrong);
+      } else {
+        boxOpen = false;
+        selected = t.ref;
+        say(t.card ? P.tipWrong : P.tipRemove);
+      }
+    } else if (t.kind === 'count') {
+      errorRef = { i: t.i };
+      say(P.tipCount);
+    } else {
+      tipPad = t.i;
+      say(P.tipPad);
+    }
+  }
+
   function tapCard(card: Card) {
     if (running) return;
     sfx.tap();
+    clearTip();
     if (direct) {
       if (card !== 'loop' && card !== 'magic') void stepDirect(card);
       return;
@@ -261,6 +330,7 @@
     sfx.win();
     const attempts = Math.max(0, failures);
     wonStars = direct || attempts === 0 ? 3 : attempts === 1 ? 2 : 1;
+    if (tipsUsed) wonStars = Math.min(wonStars, 2);
     if (wonStars > best) {
       profile.stars[def.id] = wonStars;
       save();
@@ -272,6 +342,7 @@
   /** Welt 0: Karte sofort ausführen und in der Raupe festhalten */
   async function stepDirect(card: Command) {
     sfx.unlock();
+    clearTip();
     running = true;
     const litNow = lit.flatMap((l, i) => (l ? [i] : []));
     const res = run(level, [card], { from: { pos, lit: litNow } });
@@ -333,6 +404,7 @@
   async function play() {
     if (running) return;
     sfx.unlock();
+    clearTip();
     if (rulesMode) return playRules();
     selected = null;
     if (program.length === 0) return say(P.empty);
@@ -382,6 +454,8 @@
     celebrate = false;
     wonStars = 0;
     failures = 0;
+    tipsUsed = false;
+    clearTip();
     hint = null;
     program = [];
     selected = null;
@@ -403,12 +477,15 @@
         <svg viewBox="-20 -20 40 40"><path d="M0 -18 L5 -6 L18 -6 L8 2 L12 15 L0 7 L-12 15 L-8 2 L-18 -6 L-5 -6 Z" fill={i < best ? '#ffd23f' : '#3a4178'} stroke={i < best ? '#e0a000' : '#6b72aa'} stroke-width="2" stroke-linejoin="round" /></svg>
       {/each}
     </div>
-    <button class="round" onclick={() => say(def.intro)} aria-label="Aufgabe anhören"><Icon name="speaker" /></button>
+    <div class="tools">
+      <button class="round tip" onclick={showTip} disabled={running} aria-label="Tipp"><Icon name="bulb" /></button>
+      <button class="round" onclick={() => say(def.intro)} aria-label="Aufgabe anhören"><Icon name="speaker" /></button>
+    </div>
   </header>
 
   <aside class="palette" class:two={def.palette.length > 5} aria-label="Kartenvorrat">
     {#each def.palette as cmd}
-      <button class="pcard" onclick={() => tapCard(cmd)} disabled={running} aria-label={cmd}>
+      <button class="pcard" class:glow={tipCard === cmd} onclick={() => tapCard(cmd)} disabled={running} aria-label={cmd}>
         <CardIcon {cmd} />
       </button>
     {/each}
@@ -441,6 +518,7 @@
         active={active?.i ?? -1}
         error={errorRef?.i ?? -1}
         disabled={running}
+        glowPad={tipPad}
         onpad={tapPad}
         onselect={selectRule}
       />
@@ -463,7 +541,7 @@
         <Icon name="retry" />
       </button>
     {:else}
-      <button class="go" onclick={play} disabled={running} aria-label="Start">
+      <button class="go" class:glow={tipGo} onclick={play} disabled={running} aria-label="Start">
         <Icon name="play" />
       </button>
     {/if}
@@ -539,6 +617,26 @@
     border: 0;
     background: none;
     transition: transform 0.1s;
+  }
+  .glow {
+    animation: glow 0.9s ease-in-out infinite;
+    border-radius: 16px;
+  }
+  .go.glow {
+    border-radius: 50%;
+  }
+  @keyframes glow {
+    50% {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 5px #ffe27a, 0 0 26px 8px rgba(255, 226, 122, 0.8);
+    }
+  }
+  .tools {
+    display: flex;
+    gap: 12px;
+  }
+  .tip {
+    color: #ffe27a;
   }
   .pcard:active {
     transform: scale(0.9);
