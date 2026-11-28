@@ -20,6 +20,8 @@ export interface Profile {
   /** Die zuletzt gebaute eigene Figur, damit sie beim Wechsel zu Funki nicht verloren geht */
   lastCustom?: CustomFigure;
   voice: Voice;
+  /** Fest gewählte iPad-Stimme (Name), sonst automatisch nach Geschlecht */
+  voiceName?: string;
   /** Sterne pro Level-ID */
   stars: Record<string, number>;
 }

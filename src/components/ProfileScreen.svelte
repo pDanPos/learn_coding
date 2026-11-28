@@ -15,7 +15,7 @@
   function choose(p: Profile) {
     sfx.unlock();
     app.currentId = p.id;
-    speak('Hallo! Schön, dass du da bist.', p.voice);
+    speak('Hallo! Schön, dass du da bist.', p);
     onchosen(p);
   }
 
@@ -28,7 +28,7 @@
   function pick(a: AvatarT) {
     sfx.tap();
     const p = createProfile(a);
-    speak('Möchtest du mit Funki spielen, oder baust du dir deine eigene Figur?', p.voice);
+    speak('Möchtest du mit Funki spielen, oder baust du dir deine eigene Figur?', p);
     oncreated(p);
   }
 </script>

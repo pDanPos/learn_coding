@@ -44,7 +44,7 @@
 
   let best = $derived(profile.stars[def.id] ?? 0);
 
-  const say = (t: string) => speak(t, profile.voice);
+  const say = (t: string) => speak(t, profile);
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   function resetBoard() {

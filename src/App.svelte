@@ -18,7 +18,7 @@
   function openLevel(i: number) {
     if (!profile) return;
     levelIdx = i;
-    speak(WIESE[i].intro, profile.voice);
+    speak(WIESE[i].intro, profile);
     screen = 'level';
   }
 </script>

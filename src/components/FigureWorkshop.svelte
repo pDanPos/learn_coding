@@ -34,13 +34,13 @@
   function chooseFunki() {
     sfx.tap();
     useFunki = true;
-    speak('Hallo, ich bin Funki!', profile.voice);
+    speak('Hallo, ich bin Funki!', profile);
   }
 
   function chooseOwn() {
     sfx.tap();
     useFunki = false;
-    speak('Bau dir deine eigene Figur! Wähle Form, Farbe, Augen und etwas Schönes für den Kopf.', profile.voice);
+    speak('Bau dir deine eigene Figur! Wähle Form, Farbe, Augen und etwas Schönes für den Kopf.', profile);
   }
 
   function done() {
@@ -48,7 +48,7 @@
     profile.lastCustom = { ...draft };
     profile.figure = useFunki ? { kind: 'funki' } : { ...draft };
     save();
-    speak(useFunki ? 'Los gehts mit Funki!' : 'Was für eine tolle Figur! Los gehts!', profile.voice);
+    speak(useFunki ? 'Los gehts mit Funki!' : 'Was für eine tolle Figur! Los gehts!', profile);
     ondone();
   }
 
