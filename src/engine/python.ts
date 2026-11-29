@@ -1,5 +1,5 @@
 import { P } from '../lib/phrases';
-import { isLoop, type Block, type Command, type Dir, type Pad, type Ref, type Rule } from './types';
+import { isLoop, type Block, type Command, type Dir, type Loop, type Pad, type PyLine, type Ref, type Rule } from './types';
 
 /**
  * Code-Brille: übersetzt die Karten in Python mit deutschen Befehlsnamen.
@@ -119,4 +119,73 @@ export function lineActive(line: CodeLine, active: Ref | null, rulesMode: boolea
   if (!line.ref || line.ref.i !== active.i) return false;
   if (line.header) return true;
   return line.ref.j === active.j;
+}
+
+/* ---------- Schreibstube: Zeilen aus Wortkarten lesen ---------- */
+
+export type PyError = { line: number; kind: 'indent' | 'emptyFor' | 'forInFor' };
+export interface Parsed {
+  program: Block[];
+  /** Zeile zu einem Raupenteil (zum Mitleuchten) */
+  lineOf: (ref: Ref) => number;
+  error?: PyError;
+}
+
+/**
+ * Liest die Zeilen wie Python: Eingerückte Zeilen direkt unter einem for gehören zur Schleife.
+ * Fehler werden so gemeldet, dass Funki sie einfach erklären kann.
+ */
+export function parsePy(lines: PyLine[]): Parsed {
+  const program: Block[] = [];
+  const where = new Map<string, number>();
+  let loop: { i: number; header: number } | null = null;
+  const key = (r: Ref) => `${r.i}/${r.j ?? ''}`;
+  const lineOf = (r: Ref) => where.get(key({ i: r.i, j: r.j })) ?? -1;
+
+  for (let n = 0; n < lines.length; n++) {
+    const l = lines[n];
+    if (l.indent > 0) {
+      if (!loop) return { program, lineOf, error: { line: n, kind: 'indent' } };
+      if (l.cmd === 'for') return { program, lineOf, error: { line: n, kind: 'forInFor' } };
+      const b = program[loop.i] as Loop;
+      where.set(key({ i: loop.i, j: b.body.length }), n);
+      b.body.push(l.cmd);
+      continue;
+    }
+    if (loop && (program[loop.i] as Loop).body.length === 0) return { program, lineOf, error: { line: loop.header, kind: 'emptyFor' } };
+    loop = null;
+    where.set(key({ i: program.length }), n);
+    if (l.cmd === 'for') {
+      loop = { i: program.length, header: n };
+      program.push({ repeat: l.repeat ?? 2, body: [] });
+    } else {
+      program.push(l.cmd);
+    }
+  }
+  if (loop && (program[loop.i] as Loop).body.length === 0) return { program, lineOf, error: { line: loop.header, kind: 'emptyFor' } };
+  return { program, lineOf };
+}
+
+/** Eine Zeile der Schreibstube als farbige Python-Zeile */
+export function pyLineParts(l: PyLine): { parts: Part[]; say: string } {
+  if (l.cmd === 'for') {
+    const n = l.repeat ?? 2;
+    return {
+      parts: [
+        { text: 'for', tone: 'loop' },
+        { text: ' i ', tone: 'plain' },
+        { text: 'in', tone: 'loop' },
+        { text: ' range(', tone: 'plain' },
+        { text: String(n), tone: 'num' },
+        { text: '):', tone: 'plain' },
+      ],
+      say: P.codeFor[n - 2] ?? P.codeFor[0],
+    };
+  }
+  return step(l.cmd);
+}
+
+/** Zeilen als Text (für Tests) */
+export function pyText(lines: PyLine[]): string {
+  return lines.map((l) => '    '.repeat(l.indent) + pyLineParts(l).parts.map((p) => p.text).join('')).join('\n');
 }

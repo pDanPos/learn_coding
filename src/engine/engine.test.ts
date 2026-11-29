@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { flatten, parseLevel, run, slotsUsed } from './interpreter';
-import { ALL_LEVELS, FLUSS, HOEHLE, START, WALD, WIESE } from './levels';
+import { ALL_LEVELS, FLUSS, HOEHLE, SCHREIB, START, WALD, WIESE } from './levels';
 import { runRules, solveRules } from './rules';
 import { solve } from './solver';
 import { checkGarden, emptyGarden, gardenLevel, placeTile } from './garden';
-import { codeText, lineActive, rulesToPython, toPython } from './python';
+import { codeText, lineActive, parsePy, pyText, rulesToPython, toPython } from './python';
 import { allPhrases } from '../lib/phrases';
-import { tipDirect, tipPlan, tipRules } from './tips';
-import { LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, PADS, isLoop, type Block, type Command, type Dir, type Loop, type Ref, type Rule, type Step } from './types';
+import { autoIndent, tipCode, tipDirect, tipPlan, tipRules } from './tips';
+import { LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, PADS, isLoop, type Block, type Command, type Dir, type Loop, type PyLine, type Ref, type Rule, type Step } from './types';
 
 describe('alle Level', () => {
   for (const def of ALL_LEVELS) {
@@ -334,5 +334,82 @@ describe('Code-Brille (Python)', () => {
       ...rulesToPython([{ when: 'y', then: 'left' }, { when: 'r', then: null }], 'down'),
     ];
     for (const l of lines) if (l.say) expect(all.has(l.say)).toBe(true);
+  });
+});
+
+describe('Schreibstube: Python-Zeilen lesen', () => {
+  const L = (cmd: PyLine['cmd'], indent = 0, repeat?: number): PyLine => ({ cmd, indent, repeat });
+
+  it('Befehle und Schleife', () => {
+    const p = parsePy([L('up'), L('for', 0, 3), L('right', 1), L('light', 1), L('down')]);
+    expect(p.error).toBeUndefined();
+    expect(p.program).toEqual(['up', { repeat: 3, body: ['right', 'light'] }, 'down']);
+    expect(p.lineOf({ i: 1, j: 1 })).toBe(3);
+    expect(p.lineOf({ i: 2 })).toBe(4);
+    expect(pyText([L('for', 0, 3), L('right', 1)])).toBe('for i in range(3):\n    rechts()');
+  });
+
+  it('Einrück-Fehler werden erkannt', () => {
+    expect(parsePy([L('right', 1)]).error).toEqual({ line: 0, kind: 'indent' });
+    expect(parsePy([L('for', 0, 2), L('right')]).error).toEqual({ line: 0, kind: 'emptyFor' });
+    expect(parsePy([L('for', 0, 2)]).error).toEqual({ line: 0, kind: 'emptyFor' });
+    expect(parsePy([L('for', 0, 2), L('for', 1, 2)]).error).toEqual({ line: 1, kind: 'forInFor' });
+  });
+});
+
+describe('Schreibstube', () => {
+  it('Musterlösung als Zeilen ergibt dieselbe Raupe und passt in die Zeilen', () => {
+    for (const def of SCHREIB) {
+      const p = parsePy(def.solutionCode!);
+      expect(p.error).toBeUndefined();
+      expect(p.program).toEqual(def.solution);
+      expect(def.solutionCode!.length).toBeLessThanOrEqual(def.slots);
+    }
+  });
+
+  it('schreib-3: die rote Zeile ist die fünfte', () => {
+    const def = SCHREIB.find((d) => d.id === 'schreib-3')!;
+    const p = parsePy(def.prefilledCode!);
+    const res = run(parseLevel(def), p.program);
+    expect(res.outcome).toBe('bump');
+    expect(p.lineOf(res.errorRef!)).toBe(4);
+  });
+
+  it('schreib-6: falsch eingerückt zündet nur eine Laterne an', () => {
+    const def = SCHREIB.find((d) => d.id === 'schreib-6')!;
+    const res = run(parseLevel(def), parsePy(def.prefilledCode!).program);
+    expect(res.outcome).toBe('unfinished');
+    expect(res.lit.size).toBe(1);
+  });
+
+  it('for-Level brauchen die Schleife', () => {
+    for (const id of ['schreib-4', 'schreib-5']) {
+      const def = SCHREIB.find((d) => d.id === id)!;
+      expect(solve(parseLevel(def))).toBeNull();
+    }
+  });
+});
+
+describe('Schreibstube: Tipps', () => {
+  it('jedes Level ist nur mit Tipps lösbar (mit automatischem Einrücken)', () => {
+    for (const def of SCHREIB) {
+      const lvl = parseLevel(def);
+      const lines: PyLine[] = (def.prefilledCode ?? []).map((l) => ({ ...l }));
+      let done = false;
+      for (let n = 0; n < 30 && !done; n++) {
+        const t = tipCode(lvl, lines)!;
+        if (t.kind === 'start') done = true;
+        else if (t.kind === 'next') {
+          const cmd = t.card === 'loop' ? 'for' : (t.card as Command);
+          lines.push({ cmd, indent: autoIndent(lines, cmd), repeat: cmd === 'for' ? 2 : undefined });
+        } else if (t.kind === 'wrong') {
+          if (t.card) lines[t.ref.i].cmd = t.card === 'loop' ? 'for' : (t.card as Command);
+          else lines.splice(t.ref.i, 1);
+        } else if (t.kind === 'indent') lines[t.i].indent = lines[t.i].indent ? 0 : 1;
+        else if (t.kind === 'count') lines[t.i].repeat = (lines[t.i].repeat ?? 2) + 1;
+      }
+      expect(done, def.id).toBe(true);
+      expect(run(lvl, parsePy(lines).program).outcome).toBe('success');
+    }
   });
 });

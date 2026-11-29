@@ -3,8 +3,8 @@
   import { parseLevel, run, slotsUsed, type StepEvent } from '../engine/interpreter';
   import { rulesPath, runRules, solveRules } from '../engine/rules';
   import { pathOf, solve } from '../engine/solver';
-  import { planPath, tipDirect, tipPlan, tipRules, type Tip } from '../engine/tips';
-  import { isLoop, LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, PADS, type Block, type Card, type Command, type Dir, type LevelDef, type Loop, type Pos, type Ref, type Rule } from '../engine/types';
+  import { autoIndent, planPath, tipCode, tipDirect, tipPlan, tipRules, type Tip } from '../engine/tips';
+  import { isLoop, LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, PADS, type Block, type Card, type Command, type Dir, type LevelDef, type Loop, type Pos, type PyLine, type Ref, type Rule } from '../engine/types';
   import { P } from '../lib/phrases';
   import { sfx } from '../lib/sound';
   import { speak } from '../lib/speech';
@@ -17,7 +17,9 @@
   import MagicBox from './MagicBox.svelte';
   import RuleList from './RuleList.svelte';
   import CodePanel from './CodePanel.svelte';
-  import { rulesToPython, toPython, type CodeLine } from '../engine/python';
+  import CodeEditor from './CodeEditor.svelte';
+  import WordCard from './WordCard.svelte';
+  import { parsePy, pyLineParts, rulesToPython, toPython, type CodeLine } from '../engine/python';
 
   let {
     def,
@@ -53,6 +55,22 @@
   let ruleSel = $state(-1);
   // svelte-ignore state_referenced_locally
   let heading: Dir | null = $state(rulesMode ? (def.heading ?? 'right') : null);
+  // Schreibstube: Python-Zeilen aus Wortkarten
+  // svelte-ignore state_referenced_locally
+  const codeMode = def.mode === 'code';
+  // svelte-ignore state_referenced_locally
+  let lines: PyLine[] = $state((def.prefilledCode ?? []).map((l) => ({ ...l })));
+  let lineSel = $state(-1);
+  let errLine = $state(-1);
+  let tipIndentLine = $state(-1);
+  let tipCountLine = $state(-1);
+  let parsed = $derived(parsePy(lines));
+  let activeLines = $derived.by(() => {
+    if (!codeMode || !active || active.i < 0) return [];
+    const out = [parsed.lineOf(active)];
+    if (active.j !== undefined) out.push(parsed.lineOf({ i: active.i }));
+    return out;
+  });
   let boxSel = $state(-1);
   /** Ausgewähltes Raupenteil; eine ausgewählte Wiederhole-Karte ({ i }) nimmt neue Karten auf */
   let selected: Ref | null = $state(null);
@@ -66,7 +84,7 @@
   let celebrate = $state(false);
   // Beim Käfer-Level zählt der erste Probelauf nicht als Versuch
   // svelte-ignore state_referenced_locally
-  let failures = $state(def.prefilled || def.rules?.some((r) => r.then) ? -1 : 0);
+  let failures = $state(def.prefilled || def.prefilledCode || def.rules?.some((r) => r.then) ? -1 : 0);
   let hint: Pos[] | null = $state(null);
   let wonStars = $state(0);
   // Tipp-Knopf: leuchtende Karte / Seerose / Start-Knopf; wer einen Tipp nimmt, bekommt höchstens 2 Sterne
@@ -103,6 +121,97 @@
     lit = level.lanterns.map(() => false);
     errorRef = null;
     if (rulesMode) heading = def.heading ?? 'right';
+    errLine = -1;
+  }
+
+  /* ---------- Schreibstube ---------- */
+  function tapWord(card: Card) {
+    if (card === 'magic') return;
+    resetBoard();
+    const cmd: PyLine['cmd'] = card === 'loop' ? 'for' : card;
+    if (lineSel >= 0) {
+      const l = lines[lineSel];
+      l.cmd = cmd;
+      if (cmd === 'for') {
+        l.indent = 0;
+        l.repeat = l.repeat ?? 2;
+      }
+      lineSel = -1;
+      return;
+    }
+    if (lines.length >= def.slots) return say(P.linesFull);
+    lines.push({ cmd, indent: autoIndent(lines, cmd), repeat: cmd === 'for' ? 2 : undefined });
+  }
+
+  function selectLine(n: number) {
+    if (running) return;
+    sfx.tap();
+    clearTip();
+    lineSel = lineSel === n ? -1 : n;
+    if (lineSel >= 0) say(pyLineParts(lines[n]).say);
+  }
+
+  function removeLine(n: number) {
+    if (running) return;
+    sfx.tap();
+    lines.splice(n, 1);
+    lineSel = -1;
+    resetBoard();
+  }
+
+  function indentLine(n: number) {
+    if (running) return;
+    sfx.tap();
+    clearTip();
+    lines[n].indent = lines[n].indent ? 0 : 1;
+    resetBoard();
+  }
+
+  function countLine(n: number) {
+    if (running) return;
+    sfx.tap();
+    clearTip();
+    const l = lines[n];
+    l.repeat = (l.repeat ?? 2) >= LOOP_MAX ? LOOP_MIN : (l.repeat ?? 2) + 1;
+    resetBoard();
+  }
+
+  async function playCode() {
+    lineSel = -1;
+    if (lines.length === 0) return say(P.codeEmpty);
+    resetBoard();
+    if (parsed.error) {
+      sfx.bump();
+      errLine = parsed.error.line;
+      return say(parsed.error.kind === 'indent' ? P.pyIndent : parsed.error.kind === 'emptyFor' ? P.pyEmptyFor : P.pyForInFor);
+    }
+    running = true;
+    const result = run(level, parsed.program);
+    await sleep(250);
+    for (const ev of result.events) {
+      if (cancelled) return;
+      await animate(ev);
+    }
+    if (cancelled) return;
+    active = null;
+    if (result.outcome === 'success') {
+      await win();
+      running = false;
+      return;
+    }
+    failures++;
+    if (result.outcome === 'bump') {
+      errLine = result.errorRef ? parsed.lineOf(result.errorRef) : -1;
+      say(P.pyBump);
+    } else {
+      say(P.pyDark);
+    }
+    if (failures >= 2 && !hint) {
+      hint = planPath(level);
+      await sleep(3800);
+      if (!cancelled) say(P.hint);
+    }
+    running = false;
   }
 
   /** Seerosenfluss: Pfeil in die ausgewählte oder die erste leere Regel legen */
@@ -141,6 +250,8 @@
     tipCard = null;
     tipPad = -1;
     tipGo = false;
+    tipIndentLine = -1;
+    tipCountLine = -1;
   }
 
   function showTip() {
@@ -151,6 +262,10 @@
     let t: Tip | null;
     if (direct) {
       t = tipDirect(level, pos, lit.flatMap((l, i) => (l ? [i] : [])));
+    } else if (codeMode) {
+      resetBoard();
+      t = tipCode(level, lines);
+      hint = planPath(level);
     } else if (rulesMode) {
       resetBoard();
       t = tipRules(level, rules);
@@ -164,6 +279,7 @@
     if (!t) return say(P.tipNone);
     boxSel = -1;
     ruleSel = -1;
+    lineSel = -1;
     if (!direct) selected = null;
     if (t.kind === 'start') {
       tipGo = true;
@@ -184,13 +300,21 @@
       } else if (t.into === 'rule') {
         ruleSel = t.ref.i;
         say(P.tipRuleWrong);
+      } else if (codeMode) {
+        errLine = t.ref.i;
+        lineSel = t.ref.i;
+        say(t.card ? P.tipWrong : P.tipRemove);
       } else {
         boxOpen = false;
         selected = t.ref;
         say(t.card ? P.tipWrong : P.tipRemove);
       }
+    } else if (t.kind === 'indent') {
+      tipIndentLine = t.i;
+      say(P.tipIndent);
     } else if (t.kind === 'count') {
-      errorRef = { i: t.i };
+      if (codeMode) tipCountLine = t.i;
+      else errorRef = { i: t.i };
       say(P.tipCount);
     } else {
       tipPad = t.i;
@@ -207,6 +331,7 @@
       return;
     }
     if (rulesMode) return tapRuleCard(card);
+    if (codeMode) return tapWord(card);
     resetBoard();
 
     if (boxOpen) {
@@ -423,6 +548,7 @@
     sfx.unlock();
     clearTip();
     if (rulesMode) return playRules();
+    if (codeMode) return playCode();
     selected = null;
     if (program.length === 0) return say(P.empty);
     if (program.some((b) => isLoop(b) && b.body.length === 0)) return say(P.loopEmpty);
@@ -479,6 +605,8 @@
     magic = [];
     rules = initialRules().map((r, i) => (fixedColors[i] ? { when: r.when, then: null } : { when: null, then: null }));
     ruleSel = -1;
+    lines = [];
+    lineSel = -1;
     boxOpen = false;
     boxSel = -1;
     resetBoard();
@@ -486,7 +614,7 @@
   }
 </script>
 
-<div class="screen" class:code={codeOn}>
+<div class="screen" class:code={codeOn && !codeMode} class:writer={codeMode}>
   <header class="top">
     <button class="round" onclick={onhome} aria-label="Zur Karte"><Icon name="home" /></button>
     <div class="stars" aria-label="{best} von 3 Sternen">
@@ -495,16 +623,16 @@
       {/each}
     </div>
     <div class="tools">
-      <button class="round glasses" class:on={codeOn} onclick={toggleCode} aria-label="Code-Brille"><Icon name="glasses" /></button>
+      {#if !codeMode}<button class="round glasses" class:on={codeOn} onclick={toggleCode} aria-label="Code-Brille"><Icon name="glasses" /></button>{/if}
       <button class="round tip" onclick={showTip} disabled={running} aria-label="Tipp"><Icon name="bulb" /></button>
       <button class="round" onclick={() => say(def.intro)} aria-label="Aufgabe anhören"><Icon name="speaker" /></button>
     </div>
   </header>
 
-  <aside class="palette" class:two={def.palette.length > 5} aria-label="Kartenvorrat">
+  <aside class="palette" class:two={def.palette.length > 5 && !codeMode} class:words={codeMode} aria-label="Kartenvorrat">
     {#each def.palette as cmd}
       <button class="pcard" class:glow={tipCard === cmd} onclick={() => tapCard(cmd)} disabled={running} aria-label={cmd}>
-        <CardIcon {cmd} />
+        {#if codeMode}<WordCard {cmd} />{:else}<CardIcon {cmd} />{/if}
       </button>
     {/each}
   </aside>
@@ -512,7 +640,24 @@
   <main class="field">
     <Board {level} theme={def.id.split('-')[0]} figure={profile.figure} {pos} {lit} {bumping} {fizzling} {celebrate} {hint} {heading} />
   </main>
-  {#if codeOn}
+  {#if codeMode}
+    <aside class="codecol editorcol">
+      <CodeEditor
+        {lines}
+        slots={def.slots}
+        selected={lineSel}
+        active={activeLines}
+        error={errLine}
+        glowIndent={tipIndentLine}
+        glowCount={tipCountLine}
+        disabled={running}
+        onselect={selectLine}
+        onremove={removeLine}
+        onindent={indentLine}
+        oncount={countLine}
+      />
+    </aside>
+  {:else if codeOn}
     <aside class="codecol">
       {#if code.length}
         <CodePanel lines={code} {active} error={errorRef} {rulesMode} onexplain={explain} />
@@ -537,7 +682,9 @@
       />
     {/if}
     <div class="row">
-    {#if rulesMode}
+    {#if codeMode}
+      <span></span>
+    {:else if rulesMode}
       <RuleList
         {rules}
         fixed={fixedColors}
@@ -675,6 +822,19 @@
   .codecol {
     min-height: 0;
     min-width: 0;
+  }
+  .screen.writer {
+    grid-template-columns: auto minmax(0, 1fr) clamp(280px, 34vw, 400px);
+  }
+  .screen.writer .editorcol {
+    grid-row: 2 / 4;
+    grid-column: 3;
+  }
+  .screen.writer .bottom {
+    grid-column: 1 / 3;
+  }
+  .palette.words .pcard {
+    width: calc(var(--card) * 2.3);
   }
   .pcard:active {
     transform: scale(0.9);

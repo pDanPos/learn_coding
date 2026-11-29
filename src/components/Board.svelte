@@ -40,6 +40,7 @@
     wald: ['#102c22', '#23503d', '#1a3f30'],
     hoehle: ['#1e1f3d', '#3a3d6b', '#30335c'],
     fluss: ['#123a52', '#22658a', '#1c5878'],
+    schreib: ['#3a2a1e', '#6b5040', '#5c4436'],
   };
   let colors = $derived(THEMES[theme] ?? THEMES.wiese);
 

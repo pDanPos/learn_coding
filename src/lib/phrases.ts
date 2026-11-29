@@ -85,6 +85,14 @@ export const P = {
   codeSetRight: 'richtung gleich rechts. Ab jetzt fliege ich nach rechts.',
   codeFly: 'fliege richtung. Ich fliege ein Feld in meine Richtung.',
   codeRuleEmpty: 'Bei dieser Seerose fehlt noch ein Pfeil.',
+  // Schreibstube
+  linesFull: 'Mehr Zeilen passen nicht. Tippe auf eine Zeile, um sie auszutauschen.',
+  pyIndent: 'Hoppla! Die rote Zeile ist eingerückt, aber darüber steht kein for. Tippe auf den kleinen Pfeil davor, dann rückt sie nach links.',
+  pyEmptyFor: 'Hoppla! Unter dem for fehlt eine eingerückte Zeile. Lege eine Wortkarte darunter.',
+  pyForInFor: 'Ein for darf hier nicht eingerückt sein. Tippe auf den kleinen Pfeil davor.',
+  pyBump: 'Hoppla, da komme ich nicht durch! Die rote Zeile war es. Versuch es nochmal.',
+  pyDark: 'Fast! Es sind noch Laternen dunkel. Schau dir den Code nochmal genau an.',
+  tipIndent: 'Tipp: Bei der leuchtenden Zeile stimmt das Einrücken nicht. Tippe auf den kleinen Pfeil davor.',
 } as const;
 
 export function allPhrases(): string[] {

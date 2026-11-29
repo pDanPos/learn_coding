@@ -1,7 +1,8 @@
 import { flatten, run } from './interpreter';
+import { parsePy } from './python';
 import { runRules, solveRules } from './rules';
 import { solve } from './solver';
-import { isLoop, PADS, type Block, type Card, type Command, type ParsedLevel, type Pos, type Ref, type Rule } from './types';
+import { isLoop, PADS, type Block, type Card, type Command, type ParsedLevel, type Pos, type PyLine, type Ref, type Rule } from './types';
 
 /**
  * Ein Tipp zeigt immer genau einen nächsten Schritt:
@@ -16,6 +17,7 @@ export type Tip =
   | { kind: 'wrong'; ref: Ref; into?: 'box' | 'rule'; card?: Card }
   | { kind: 'count'; i: number }
   | { kind: 'pad'; i: number }
+  | { kind: 'indent'; i: number }
   | { kind: 'start' };
 
 const sameStep = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -121,4 +123,30 @@ export function planPath(lvl: ParsedLevel): Pos[] | null {
   const out: Pos[] = [lvl.start];
   for (const ev of run(lvl, cmds as Block[]).events) if (ev.kind === 'move') out.push(ev.to);
   return out;
+}
+
+/** Schreibstube: Zeile für Zeile mit der Musterlösung vergleichen (ref.i = Zeile) */
+export function tipCode(lvl: ParsedLevel, lines: PyLine[]): Tip | null {
+  const p = parsePy(lines);
+  if (lines.length && !p.error && run(lvl, p.program).outcome === 'success') return { kind: 'start' };
+  const sol = lvl.def.solutionCode;
+  if (!sol) return null;
+  for (let n = 0; n < Math.max(sol.length, lines.length); n++) {
+    const want = sol[n];
+    const have = lines[n];
+    if (!want) return { kind: 'wrong', ref: { i: n } };
+    const card: Card = want.cmd === 'for' ? 'loop' : want.cmd;
+    if (!have) return { kind: 'next', card };
+    if (have.cmd !== want.cmd) return { kind: 'wrong', ref: { i: n }, card };
+    if (have.indent !== want.indent) return { kind: 'indent', i: n };
+    if (want.cmd === 'for' && (have.repeat ?? 2) !== want.repeat) return { kind: 'count', i: n };
+  }
+  return { kind: 'start' };
+}
+
+/** Neue Zeile: wie ein Code-Editor nach einem Doppelpunkt oder in einer Schleife automatisch eingerückt */
+export function autoIndent(lines: PyLine[], cmd: PyLine['cmd']): number {
+  const prev = lines[lines.length - 1];
+  if (cmd === 'for' || !prev) return 0;
+  return prev.cmd === 'for' || prev.indent > 0 ? 1 : 0;
 }

@@ -361,12 +361,141 @@ export const FLUSS: LevelDef[] = [
   },
 ];
 
+/** Welt 6: Funkis Schreibstube. Echter Python-Code aus Wortkarten */
+export const SCHREIB: LevelDef[] = [
+  {
+    id: 'schreib-1',
+    map: [
+      'S.L.', //
+      '....',
+    ],
+    mode: 'code',
+    palette: ['right', 'light'],
+    slots: 3,
+    solutionCode: [
+      { cmd: 'right', indent: 0 },
+      { cmd: 'right', indent: 0 },
+      { cmd: 'light', indent: 0 },
+    ],
+    solution: ['right', 'right', 'light'],
+    intro: 'Willkommen in meiner Schreibstube! Hier schreibst du echten Code, in der Sprache Python. Jede Wortkarte wird eine Zeile. Bring mich zur Laterne!',
+  },
+  {
+    id: 'schreib-2',
+    map: [
+      '..L', //
+      '...',
+      'ST.',
+    ],
+    mode: 'code',
+    palette: ['up', 'right', 'light'],
+    slots: 5,
+    solutionCode: [
+      { cmd: 'up', indent: 0 },
+      { cmd: 'up', indent: 0 },
+      { cmd: 'right', indent: 0 },
+      { cmd: 'right', indent: 0 },
+      { cmd: 'light', indent: 0 },
+    ],
+    solution: ['up', 'up', 'right', 'right', 'light'],
+    intro: 'Der Computer liest den Code von oben nach unten, Zeile für Zeile. Welche Zeile kommt zuerst?',
+  },
+  {
+    id: 'schreib-3',
+    map: [
+      'S.T.', //
+      '.L.L',
+    ],
+    mode: 'code',
+    palette: ['up', 'down', 'right', 'light'],
+    slots: 6,
+    prefilledCode: [
+      { cmd: 'down', indent: 0 },
+      { cmd: 'right', indent: 0 },
+      { cmd: 'light', indent: 0 },
+      { cmd: 'right', indent: 0 },
+      { cmd: 'up', indent: 0 },
+      { cmd: 'light', indent: 0 },
+    ],
+    solutionCode: [
+      { cmd: 'down', indent: 0 },
+      { cmd: 'right', indent: 0 },
+      { cmd: 'light', indent: 0 },
+      { cmd: 'right', indent: 0 },
+      { cmd: 'right', indent: 0 },
+      { cmd: 'light', indent: 0 },
+    ],
+    solution: ['down', 'right', 'light', 'right', 'right', 'light'],
+    intro: 'In meinem Code ist ein Fehler! Drück auf Start und schau, welche Zeile rot wird. Dann tippe auf die Zeile und tausche sie aus.',
+  },
+  {
+    id: 'schreib-4',
+    map: [
+      'SLLLL', //
+      '.....',
+    ],
+    mode: 'code',
+    palette: ['right', 'light', 'loop'],
+    slots: 3,
+    solutionCode: [
+      { cmd: 'for', indent: 0, repeat: 4 },
+      { cmd: 'right', indent: 1 },
+      { cmd: 'light', indent: 1 },
+    ],
+    solution: [{ repeat: 4, body: ['right', 'light'] }],
+    intro: 'Jetzt kommt das Zauberwort for. Alles, was unter for eingerückt steht, wird wiederholt. Tippe auf die Zahl, um zu sagen, wie oft.',
+  },
+  {
+    id: 'schreib-5',
+    map: [
+      '....L', //
+      'SLLL.',
+    ],
+    mode: 'code',
+    palette: ['up', 'right', 'light', 'loop'],
+    slots: 6,
+    solutionCode: [
+      { cmd: 'for', indent: 0, repeat: 3 },
+      { cmd: 'right', indent: 1 },
+      { cmd: 'light', indent: 1 },
+      { cmd: 'right', indent: 0 },
+      { cmd: 'up', indent: 0 },
+      { cmd: 'light', indent: 0 },
+    ],
+    solution: [{ repeat: 3, body: ['right', 'light'] }, 'right', 'up', 'light'],
+    intro: 'Nach der Schleife geht es weiter! Eine Zeile, die nicht mehr wiederholt werden soll, rückst du mit dem kleinen Pfeil davor wieder nach links.',
+  },
+  {
+    id: 'schreib-6',
+    map: [
+      'SLLL', //
+      '....',
+    ],
+    mode: 'code',
+    palette: ['right', 'light', 'loop'],
+    slots: 3,
+    prefilledCode: [
+      { cmd: 'for', indent: 0, repeat: 3 },
+      { cmd: 'right', indent: 1 },
+      { cmd: 'light', indent: 0 },
+    ],
+    solutionCode: [
+      { cmd: 'for', indent: 0, repeat: 3 },
+      { cmd: 'right', indent: 1 },
+      { cmd: 'light', indent: 1 },
+    ],
+    solution: [{ repeat: 3, body: ['right', 'light'] }],
+    intro: 'Hier wird nur eine Laterne hell. Drück auf Start und schau genau hin: Welche Zeile muss eingerückt werden?',
+  },
+];
+
 export const WORLDS: World[] = [
   { id: 'start', color: '#8f7bd6', levels: START },
   { id: 'wiese', color: '#4f9a63', levels: WIESE },
   { id: 'wald', color: '#2f7a5a', levels: WALD },
   { id: 'hoehle', color: '#6a6fb8', levels: HOEHLE },
   { id: 'fluss', color: '#2f8fb0', levels: FLUSS },
+  { id: 'schreib', color: '#b0703a', levels: SCHREIB },
 ];
 
 export const ALL_LEVELS: LevelDef[] = WORLDS.flatMap((w) => w.levels);

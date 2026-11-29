@@ -48,8 +48,8 @@
   let unlocked = $derived(levels.map((_, i) => i === 0 || solved(levels[i - 1].id)));
   let currentIdx = $derived(Math.max(0, unlocked.lastIndexOf(true)));
 
-  // Funkis Werkstatt öffnet sich, wenn die letzte Welt geschafft ist
-  let last = $derived(worlds[worlds.length - 1].levels);
+  // Funkis Werkstatt öffnet sich, wenn der Seerosenfluss geschafft ist
+  let last = $derived((worlds.find((w) => w.id === 'fluss') ?? worlds[worlds.length - 1]).levels);
   let workshopOpen = $derived(solved(last[last.length - 1].id));
 
   function openWorkshop() {
@@ -98,6 +98,8 @@
             <circle cx="-7" cy="-3" r="6" fill="#ff8fb1" /><circle cx="7" cy="4" r="6" fill="#c8a0ff" /><circle cx="-7" cy="-3" r="2.5" fill="#ffe27a" /><circle cx="7" cy="4" r="2.5" fill="#ffe27a" />
           {:else if w.id === 'hoehle'}
             <path d="M-4 -14 L4 -4 L-4 14 L-12 -4 Z" fill="#a5d8ff" /><path d="M7 -8 L13 0 L7 12 L1 0 Z" fill="#e0f2ff" />
+          {:else if w.id === 'schreib'}
+            <text x="0" y="6" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-weight="700" font-size="17" fill="#fff6d0">&lt;/&gt;</text>
           {:else if w.id === 'fluss'}
             <path d="M-16 6 q8 -6 16 0 t16 0" stroke="#a5d8ff" stroke-width="3" fill="none" stroke-linecap="round" /><path d="M0 -2 L13 -5 A13 13 0 1 1 11 -9 Z" fill="#ff5d73" transform="translate(-2 -6) scale(.8)" />
           {:else}
@@ -210,12 +212,12 @@
     left: 50%;
     transform: translateX(-50%);
     display: flex;
-    gap: 14px;
+    gap: 10px;
     z-index: 2;
   }
   .world {
-    width: 68px;
-    height: 68px;
+    width: 62px;
+    height: 62px;
     padding: 4px;
     border-radius: 50%;
     border: 4px solid transparent;

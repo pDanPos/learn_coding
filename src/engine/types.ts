@@ -42,6 +42,13 @@ export interface Rule {
   then: Dir | null;
 }
 
+/** Schreibstube: eine Python-Zeile aus Wortkarten ('for' = for i in range(repeat):) */
+export interface PyLine {
+  cmd: Command | 'for';
+  indent: number;
+  repeat?: number;
+}
+
 export interface Pos {
   x: number;
   y: number;
@@ -65,7 +72,11 @@ export interface LevelDef {
   /** Wie viele Karten die Raupe höchstens haben darf (eine Wiederhole-Karte zählt mit ihrem Inhalt) */
   slots: number;
   /** 'direct': jede Karte wirkt sofort (Welt 0). Standard: erst planen, dann Start */
-  mode?: 'plan' | 'direct' | 'rules';
+  mode?: 'plan' | 'direct' | 'rules' | 'code';
+  /** 'code' (Schreibstube): bereits geschriebene Zeilen (Fehler-such-Level) */
+  prefilledCode?: PyLine[];
+  /** 'code': Musterlösung */
+  solutionCode?: PyLine[];
   /** 'rules' (Seerosenfluss): Startrichtung, in die Funki von allein fliegt */
   heading?: Dir;
   /** 'rules': die Regel-Zeilen zu Beginn (when = null: Farbe darf das Kind wählen) */
