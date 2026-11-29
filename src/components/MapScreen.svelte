@@ -159,7 +159,7 @@
   }
   .top {
     position: absolute;
-    top: max(14px, env(safe-area-inset-top));
+    top: var(--top);
     left: max(16px, env(safe-area-inset-left));
     display: flex;
     gap: 14px;
@@ -184,7 +184,7 @@
   }
   .worlds {
     position: absolute;
-    top: max(14px, env(safe-area-inset-top));
+    top: var(--top);
     left: 50%;
     transform: translateX(-50%);
     display: flex;

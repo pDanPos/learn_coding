@@ -117,7 +117,7 @@
     grid-template-columns: 1fr 1.25fr;
     align-items: center;
     gap: 24px;
-    padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    padding: var(--top) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     position: relative;
   }
   .stage {

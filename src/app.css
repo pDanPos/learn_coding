@@ -4,6 +4,8 @@
   box-sizing: border-box;
 }
 :root {
+  /* Abstand nach oben: iPad-Statusleiste (Uhrzeit, Akku) plus etwa 1 cm, damit die Knöpfe gut erreichbar sind */
+  --top: calc(env(safe-area-inset-top, 0px) + 40px);
   --night: #151a45;
   --night-2: #2c3577;
   color-scheme: dark;

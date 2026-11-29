@@ -578,7 +578,7 @@
     grid-template-columns: auto 1fr;
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 12px 18px;
-    padding: 12px max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    padding: var(--top) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   .top {
     grid-column: 1 / -1;

@@ -120,7 +120,7 @@
   }
   .back {
     position: absolute;
-    top: max(14px, env(safe-area-inset-top));
+    top: var(--top);
     left: max(16px, env(safe-area-inset-left));
   }
   .parents {
