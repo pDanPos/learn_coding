@@ -4,8 +4,10 @@ import { ALL_LEVELS, FLUSS, HOEHLE, START, WALD, WIESE } from './levels';
 import { runRules, solveRules } from './rules';
 import { solve } from './solver';
 import { checkGarden, emptyGarden, gardenLevel, placeTile } from './garden';
+import { codeText, lineActive, rulesToPython, toPython } from './python';
+import { allPhrases } from '../lib/phrases';
 import { tipDirect, tipPlan, tipRules } from './tips';
-import { LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, PADS, isLoop, type Block, type Command, type Dir, type Loop, type Rule, type Step } from './types';
+import { LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, PADS, isLoop, type Block, type Command, type Dir, type Loop, type Ref, type Rule, type Step } from './types';
 
 describe('alle Level', () => {
   for (const def of ALL_LEVELS) {
@@ -298,5 +300,39 @@ describe('Funkis Werkstatt', () => {
     expect(c).toEqual({ ok: true, slots: 4 });
     const def = gardenLevel('x', ['SL....', '......', '......', '......'], '');
     expect(run(parseLevel(def), ['right', 'light']).outcome).toBe('success');
+  });
+});
+
+describe('Code-Brille (Python)', () => {
+  it('einfache Raupe', () => {
+    expect(codeText(toPython(['right', 'up', 'light']))).toBe('rechts()\nhoch()\nlicht()');
+  });
+
+  it('Schleife und Zauberkiste', () => {
+    const code = codeText(toPython([{ repeat: 4, body: ['magic'] }], ['right', 'up', 'light', 'down'], true));
+    expect(code).toBe('def zauber():\n    rechts()\n    hoch()\n    licht()\n    runter()\n\nfor i in range(4):\n    zauber()');
+  });
+
+  it('Regeln im Seerosenfluss', () => {
+    const code = codeText(rulesToPython([{ when: 'r', then: 'up' }, { when: 'b', then: null }], 'right'));
+    expect(code).toBe(
+      'richtung = rechts\nwhile laterne_aus():\n    if seerose == rot:\n        richtung = hoch\n    elif seerose == blau:\n        # Pfeil fehlt\n    fliege(richtung)',
+    );
+  });
+
+  it('die passende Zeile leuchtet mit', () => {
+    const lines = toPython(['right', { repeat: 2, body: ['magic', 'light'] }], ['up'], true);
+    const lit = (ref: Ref) => lines.filter((l) => lineActive(l, ref, false)).map((l) => codeText([{ ...l, indent: 0 }]));
+    expect(lit({ i: 1, j: 0, m: 0 })).toEqual(['hoch()', 'for i in range(2):', 'zauber()']);
+    expect(lit({ i: 0 })).toEqual(['rechts()']);
+  });
+
+  it('jede Zeile hat eine Ansage, die es als Sprachdatei gibt', () => {
+    const all = new Set(allPhrases());
+    const lines = [
+      ...toPython(['right', 'left', 'up', 'down', 'light', 'magic', { repeat: 6, body: [] }], [], true),
+      ...rulesToPython([{ when: 'y', then: 'left' }, { when: 'r', then: null }], 'down'),
+    ];
+    for (const l of lines) if (l.say) expect(all.has(l.say)).toBe(true);
   });
 });

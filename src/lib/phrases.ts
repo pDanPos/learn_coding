@@ -54,6 +54,37 @@ export const P = {
   gardenSaved: 'Toller Garten! Jetzt probier ihn selbst aus.',
   gardenIntro: 'Ein Garten aus Funkis Werkstatt! Zünde alle Laternen an.',
   gardenDeleted: 'Der Garten ist weg.',
+  // Code-Brille: Funki erklärt eine Python-Zeile
+  codeOn: 'Das ist die Code-Brille! So sieht dein Programm in der Sprache Python aus. Tippe auf eine Zeile, dann erkläre ich sie dir.',
+  codeEmpty: 'Hier steht noch kein Code. Lege Karten, dann erscheint er.',
+  codeRight: 'rechts. Ich fliege ein Feld nach rechts.',
+  codeLeft: 'links. Ich fliege ein Feld nach links.',
+  codeUp: 'hoch. Ich fliege ein Feld nach oben.',
+  codeDown: 'runter. Ich fliege ein Feld nach unten.',
+  codeLight: 'licht. Ich zünde die Laterne an.',
+  codeFor: [
+    'for i in range 2. Wiederhole zweimal alles, was eingerückt darunter steht.',
+    'for i in range 3. Wiederhole dreimal alles, was eingerückt darunter steht.',
+    'for i in range 4. Wiederhole viermal alles, was eingerückt darunter steht.',
+    'for i in range 5. Wiederhole fünfmal alles, was eingerückt darunter steht.',
+    'for i in range 6. Wiederhole sechsmal alles, was eingerückt darunter steht.',
+  ],
+  codeLoopEmpty: 'Die Wiederhole-Karte ist noch leer. Hier fehlen eingerückte Zeilen.',
+  codeDef: 'def zauber. Hier erkläre ich, was der Zauber macht. Alles, was eingerückt darunter steht, liegt in der Zauberkiste.',
+  codeCall: 'zauber. Mach alles, was in der Zauberkiste liegt.',
+  codeDir: 'richtung gleich rechts. Am Anfang fliege ich nach rechts.',
+  codeWhile: 'while laterne aus. Solange noch eine Laterne aus ist, mache ich immer weiter.',
+  codeIf: [
+    'if seerose gleich rot. Wenn ich auf einer roten Seerose bin, dann mache ich, was eingerückt darunter steht.',
+    'if seerose gleich blau. Wenn ich auf einer blauen Seerose bin, dann mache ich, was eingerückt darunter steht.',
+    'if seerose gleich gelb. Wenn ich auf einer gelben Seerose bin, dann mache ich, was eingerückt darunter steht.',
+  ],
+  codeSetUp: 'richtung gleich hoch. Ab jetzt fliege ich nach oben.',
+  codeSetDown: 'richtung gleich runter. Ab jetzt fliege ich nach unten.',
+  codeSetLeft: 'richtung gleich links. Ab jetzt fliege ich nach links.',
+  codeSetRight: 'richtung gleich rechts. Ab jetzt fliege ich nach rechts.',
+  codeFly: 'fliege richtung. Ich fliege ein Feld in meine Richtung.',
+  codeRuleEmpty: 'Bei dieser Seerose fehlt noch ein Pfeil.',
 } as const;
 
 export function allPhrases(): string[] {

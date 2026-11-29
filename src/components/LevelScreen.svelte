@@ -16,6 +16,8 @@
   import Icon from './Icon.svelte';
   import MagicBox from './MagicBox.svelte';
   import RuleList from './RuleList.svelte';
+  import CodePanel from './CodePanel.svelte';
+  import { rulesToPython, toPython, type CodeLine } from '../engine/python';
 
   let {
     def,
@@ -76,6 +78,21 @@
   onDestroy(() => (cancelled = true));
 
   let best = $derived(profile.stars[def.id] ?? 0);
+  // Code-Brille
+  let codeOn = $derived(!!profile.code);
+  let code = $derived(rulesMode ? rulesToPython(rules, def.heading ?? 'right') : toPython(program, magic, hasMagic));
+
+  function toggleCode() {
+    sfx.tap();
+    profile.code = !profile.code;
+    save();
+    if (profile.code) say(P.codeOn);
+  }
+
+  function explain(l: CodeLine) {
+    sfx.tap();
+    if (l.say) say(l.say);
+  }
   let used = $derived(slotsUsed(program));
 
   const say = (t: string) => speak(t, profile);
@@ -469,7 +486,7 @@
   }
 </script>
 
-<div class="screen">
+<div class="screen" class:code={codeOn}>
   <header class="top">
     <button class="round" onclick={onhome} aria-label="Zur Karte"><Icon name="home" /></button>
     <div class="stars" aria-label="{best} von 3 Sternen">
@@ -478,6 +495,7 @@
       {/each}
     </div>
     <div class="tools">
+      <button class="round glasses" class:on={codeOn} onclick={toggleCode} aria-label="Code-Brille"><Icon name="glasses" /></button>
       <button class="round tip" onclick={showTip} disabled={running} aria-label="Tipp"><Icon name="bulb" /></button>
       <button class="round" onclick={() => say(def.intro)} aria-label="Aufgabe anhören"><Icon name="speaker" /></button>
     </div>
@@ -494,6 +512,15 @@
   <main class="field">
     <Board {level} theme={def.id.split('-')[0]} figure={profile.figure} {pos} {lit} {bumping} {fizzling} {celebrate} {hint} {heading} />
   </main>
+  {#if codeOn}
+    <aside class="codecol">
+      {#if code.length}
+        <CodePanel lines={code} {active} error={errorRef} {rulesMode} onexplain={explain} />
+      {:else}
+        <CodePanel lines={[{ indent: 0, parts: [{ text: '# noch leer', tone: 'comment' }], say: P.codeEmpty }]} onexplain={explain} />
+      {/if}
+    </aside>
+  {/if}
 
   <footer class="bottom">
     {#if hasMagic}
@@ -637,6 +664,17 @@
   }
   .tip {
     color: #ffe27a;
+  }
+  .glasses.on {
+    background: #ffe27a;
+    color: #1d2147;
+  }
+  .screen.code {
+    grid-template-columns: auto minmax(0, 1fr) clamp(240px, 30vw, 340px);
+  }
+  .codecol {
+    min-height: 0;
+    min-width: 0;
   }
   .pcard:active {
     transform: scale(0.9);

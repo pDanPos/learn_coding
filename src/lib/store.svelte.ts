@@ -22,6 +22,8 @@ export interface Profile {
   voice: Voice;
   /** Fest gewählte iPad-Stimme (Name), sonst automatisch nach Geschlecht */
   voiceName?: string;
+  /** Code-Brille an (Python neben der Raupe) */
+  code?: boolean;
   /** Sterne pro Level-ID */
   stars: Record<string, number>;
 }

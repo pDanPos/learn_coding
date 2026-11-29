@@ -1,5 +1,5 @@
 <script lang="ts">
-  type Name = 'home' | 'speaker' | 'play' | 'next' | 'lock' | 'plus' | 'brush' | 'back' | 'retry' | 'bulb' | 'check' | 'trash' | 'hammer';
+  type Name = 'home' | 'speaker' | 'play' | 'next' | 'lock' | 'plus' | 'brush' | 'back' | 'retry' | 'bulb' | 'check' | 'trash' | 'hammer' | 'glasses';
   let { name }: { name: Name } = $props();
 </script>
 
@@ -30,6 +30,10 @@
   {:else if name === 'hammer'}
     <rect x="-3" y="-6" width="6" height="24" rx="2" fill="#c9884a" transform="rotate(-35)" />
     <path d="M-14 -14 L2 -20 L8 -6 L-8 0 Z" fill="currentColor" transform="rotate(-35)" />
+  {:else if name === 'glasses'}
+    <circle cx="-9" cy="2" r="8" stroke="currentColor" stroke-width="4" fill="none" />
+    <circle cx="9" cy="2" r="8" stroke="currentColor" stroke-width="4" fill="none" />
+    <path d="M-1 1 Q0 -2 1 1 M-17 0 L-21 -6 M17 0 L21 -6" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" />
   {:else if name === 'lock'}
     <path d="M-8 -2 V-9 A8 8 0 0 1 8 -9 V-2" stroke="currentColor" stroke-width="4" fill="none" />
     <rect x="-12" y="-3" width="24" height="18" rx="4" fill="currentColor" />
