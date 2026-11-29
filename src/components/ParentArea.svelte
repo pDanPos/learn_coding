@@ -48,7 +48,7 @@
     </header>
 
     {#if app.profiles.length === 0}
-      <p class="muted">Noch keine Profile angelegt. Die Kinder legen ihr Profil über das Plus auf dem Startbildschirm an.</p>
+      <p class="muted">Noch keine Profile angelegt. Beim ersten Start tippt das Kind einfach auf sein Tier. Weitere Kinder kommen später über das Plus auf dem Startbildschirm dazu.</p>
     {/if}
 
     {#each app.profiles as p (p.id)}
@@ -89,7 +89,7 @@
       <ul>
         <li><b>Als App installieren:</b> In Safari auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Danach startet das Spiel im Vollbild und funktioniert auch ohne Internet.</li>
         <li><b>Kein Ton?</b> Lautstärke prüfen und den Stummschalter bzw. den Stumm-Modus im Kontrollzentrum ausschalten. Ansagen starten erst nach dem ersten Tippen.</li>
-        <li>Alle Daten bleiben auf diesem iPad. Es gibt keine Konten und keine Werbung.</li>
+        <li>Alle Daten bleiben auf diesem Gerät. Es gibt keine Konten und keine Werbung.</li>
       </ul>
     </section>
   </div>

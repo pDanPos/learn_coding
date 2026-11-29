@@ -1,4 +1,4 @@
-# Funki und die Lichterwelt
+# Funki und die Welt der Lichter
 
 Ein Lernspiel fürs iPad, mit dem Kinder ab 5 Jahren spielerisch programmieren lernen, ganz ohne Lesen.
 Das Glühwürmchen Funki (oder eine selbst gebaute Figur) soll Laternen anzünden. Die Kinder legen Bildkarten

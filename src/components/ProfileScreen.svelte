@@ -35,7 +35,12 @@
 </script>
 
 <div class="screen">
-  <svg class="glow" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48" fill="#ffe98a" opacity=".12" /></svg>
+  <svg class="glow" viewBox="-50 -50 100 100" aria-hidden="true">
+    <circle r="48" fill="#ffe98a" opacity=".12" />
+    <path id="titlearc" d="M -41.5 0 A 41.5 41.5 0 0 1 41.5 0" fill="none" />
+    <text class="title"><textPath href="#titlearc" startOffset="50%" text-anchor="middle">Funki und die Welt der Lichter</textPath></text>
+  </svg>
+  <h1 class="sr">Funki und die Welt der Lichter</h1>
   {#if !picking}
     <div class="row">
       {#each app.profiles as p (p.id)}
@@ -81,6 +86,19 @@
     position: absolute;
     width: 80vmin;
     height: 80vmin;
+  }
+  .title {
+    font-size: 5.3px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    fill: #fff1b8;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
   .row {
     position: relative;
