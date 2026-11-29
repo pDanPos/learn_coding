@@ -45,6 +45,15 @@ export const P = {
   tipPad: 'Tipp: Tippe auf die leuchtende Seerose, bis die richtige Farbe kommt.',
   tipStart: 'Das sieht richtig aus! Drück auf Start.',
   tipNone: 'Fang am besten nochmal von vorne an.',
+  workshopHello: 'Willkommen in Funkis Werkstatt! Hier baust du eigene Gärten. Tippe auf das Plus.',
+  workshopEmpty: 'Hier gibt es noch keine Gärten. Tippe auf das Plus und bau den ersten!',
+  buildHelp: 'Wähle oben ein Teil aus und tippe auf ein Feld. Stell Laternen auf und ein paar Bäume. Wenn du fertig bist, tippe auf den Haken.',
+  needLantern: 'Stell mindestens eine Laterne auf.',
+  tooManyLanterns: 'Mehr als vier Laternen passen nicht in einen Garten.',
+  unreachable: 'Hmm, so komme ich nicht zu allen Laternen. Mach einen Weg frei, oder stell die Laternen näher zu mir.',
+  gardenSaved: 'Toller Garten! Jetzt probier ihn selbst aus.',
+  gardenIntro: 'Ein Garten aus Funkis Werkstatt! Zünde alle Laternen an.',
+  gardenDeleted: 'Der Garten ist weg.',
 } as const;
 
 export function allPhrases(): string[] {

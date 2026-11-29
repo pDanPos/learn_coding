@@ -4,16 +4,34 @@
   import MapScreen from './components/MapScreen.svelte';
   import ParentArea from './components/ParentArea.svelte';
   import ProfileScreen from './components/ProfileScreen.svelte';
+  import WerkstattScreen from './components/WerkstattScreen.svelte';
+  import { gardenLevel } from './engine/garden';
+  import type { LevelDef } from './engine/types';
+  import { P } from './lib/phrases';
   import { WORLDS } from './engine/levels';
   import { speak } from './lib/speech';
-  import { currentProfile } from './lib/store.svelte';
+  import { currentProfile, type Garden } from './lib/store.svelte';
 
-  type Screen = 'profiles' | 'figure' | 'map' | 'level';
+  type Screen = 'profiles' | 'figure' | 'map' | 'level' | 'werkstatt' | 'garden';
   let screen: Screen = $state('profiles');
   let levelIdx = $state(0);
   // Startwelt: die Blumenwiese, falls schon gespielt, sonst Welt 0
   let worldIdx = $state(1);
   let parents = $state(false);
+  let garden: LevelDef | null = $state(null);
+
+  function openWorkshop() {
+    if (!profile) return;
+    speak(P.workshopHello, profile);
+    screen = 'werkstatt';
+  }
+
+  function playGarden(g: Garden, intro = true) {
+    if (!profile) return;
+    garden = gardenLevel(g.id, g.map, P.gardenIntro);
+    if (intro) speak(P.gardenIntro, profile);
+    screen = 'garden';
+  }
 
   let profile = $derived(currentProfile());
 
@@ -62,7 +80,14 @@
       onprofiles={() => (screen = 'profiles')}
       onfigure={() => (screen = 'figure')}
       onparents={() => (parents = true)}
+      onworkshop={openWorkshop}
     />
+  {:else if screen === 'werkstatt'}
+    <WerkstattScreen {profile} onhome={() => (screen = 'map')} onplay={playGarden} />
+  {:else if screen === 'garden' && garden}
+    {#key garden.id + garden.map.join('')}
+      <LevelScreen def={garden} {profile} hasNext={false} onhome={() => (screen = 'werkstatt')} onnext={() => (screen = 'werkstatt')} />
+    {/key}
   {:else}
     {#key `${worldIdx}-${levelIdx}`}
       <LevelScreen

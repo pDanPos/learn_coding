@@ -3,6 +3,7 @@ import { flatten, parseLevel, run, slotsUsed } from './interpreter';
 import { ALL_LEVELS, FLUSS, HOEHLE, START, WALD, WIESE } from './levels';
 import { runRules, solveRules } from './rules';
 import { solve } from './solver';
+import { checkGarden, emptyGarden, gardenLevel, placeTile } from './garden';
 import { tipDirect, tipPlan, tipRules } from './tips';
 import { LOOP_BODY_MAX, LOOP_MAX, LOOP_MIN, MAGIC_MAX, PADS, isLoop, type Block, type Command, type Dir, type Loop, type Rule, type Step } from './types';
 
@@ -265,5 +266,37 @@ describe('Tipps', () => {
     const def = FLUSS.find((d) => d.id === 'fluss-4')!;
     const t = tipRules(parseLevel(def), [{ when: 'r', then: null }, { when: 'y', then: null }]);
     expect(t).toEqual({ kind: 'next', card: 'left', into: 'rule', at: 0 });
+  });
+});
+
+describe('Funkis Werkstatt', () => {
+  it('ein neuer Garten ist sofort spielbar', () => {
+    const c = checkGarden(emptyGarden());
+    expect(c.ok).toBe(true);
+  });
+
+  it('Funki gibt es genau einmal und ihr Feld wird nicht überschrieben', () => {
+    let map = emptyGarden();
+    map = placeTile(map, 2, 2, 'S') as string[];
+    expect(map.join('').split('S').length - 1).toBe(1);
+    expect(placeTile(map, 2, 2, 'T')).toBe('same');
+  });
+
+  it('höchstens vier Laternen', () => {
+    let map = emptyGarden();
+    for (let x = 0; x < 3; x++) map = placeTile(map, x, 0, 'L') as string[];
+    expect(placeTile(map, 3, 0, 'L')).toBe('tooMany');
+  });
+
+  it('ohne Laterne oder mit eingemauerter Laterne nicht spielbar', () => {
+    expect(checkGarden(['S.....', '......', '......', '......'])).toEqual({ ok: false, reason: 'noLantern' });
+    expect(checkGarden(['S.....', '......', '....TT', '....TL'])).toEqual({ ok: false, reason: 'unreachable' });
+  });
+
+  it('Raupenlänge = kürzester Weg plus zwei', () => {
+    const c = checkGarden(['SL....', '......', '......', '......']);
+    expect(c).toEqual({ ok: true, slots: 4 });
+    const def = gardenLevel('x', ['SL....', '......', '......', '......'], '');
+    expect(run(parseLevel(def), ['right', 'light']).outcome).toBe('success');
   });
 });

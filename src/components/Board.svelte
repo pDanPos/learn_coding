@@ -15,6 +15,7 @@
     hint = null,
     theme = 'wiese',
     heading = null,
+    ontile,
   }: {
     level: ParsedLevel;
     figure: Figure;
@@ -27,6 +28,8 @@
     theme?: string;
     /** Seerosenfluss: Richtung, in die die Figur gerade fliegt */
     heading?: Dir | null;
+    /** Werkstatt: Feld wurde angetippt */
+    ontile?: (x: number, y: number) => void;
   } = $props();
   const ROT = { right: 0, down: 90, left: 180, up: 270 } as const;
 
@@ -114,9 +117,37 @@
       <g class="bob"><Character {figure} /></g>
     </g>
   </g>
+  {#if ontile}
+    {#each level.tiles as row, y}
+      {#each row as _, x}
+        <rect
+          class="hit"
+          x={x * S}
+          y={y * S}
+          width={S}
+          height={S}
+          role="button"
+          tabindex="0"
+          aria-label="Feld {x + 1}, {y + 1}"
+          onclick={() => ontile(x, y)}
+          onkeydown={(e) => e.key === 'Enter' && ontile(x, y)}
+        />
+      {/each}
+    {/each}
+  {/if}
 </svg>
 
 <style>
+  .hit {
+    fill: transparent;
+    cursor: pointer;
+  }
+  .hit:focus {
+    outline: none;
+  }
+  .hit:active {
+    fill: rgba(255, 255, 255, 0.18);
+  }
   .board {
     width: 100%;
     height: 100%;

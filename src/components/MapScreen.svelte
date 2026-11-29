@@ -15,6 +15,7 @@
     onprofiles,
     onfigure,
     onparents,
+    onworkshop,
   }: {
     worlds: World[];
     world: number;
@@ -23,6 +24,7 @@
     onprofiles: () => void;
     onfigure: () => void;
     onparents: () => void;
+    onworkshop: () => void;
   } = $props();
 
   const solved = (id: string) => (profile.stars[id] ?? 0) > 0;
@@ -45,6 +47,16 @@
   let pathD = $derived('M' + spots.map((p) => `${p.x} ${p.y}`).join(' L'));
   let unlocked = $derived(levels.map((_, i) => i === 0 || solved(levels[i - 1].id)));
   let currentIdx = $derived(Math.max(0, unlocked.lastIndexOf(true)));
+
+  // Funkis Werkstatt öffnet sich, wenn die letzte Welt geschafft ist
+  let last = $derived(worlds[worlds.length - 1].levels);
+  let workshopOpen = $derived(solved(last[last.length - 1].id));
+
+  function openWorkshop() {
+    if (!workshopOpen) return;
+    sfx.tap();
+    onworkshop();
+  }
 
   function pickWorld(k: number) {
     if (!worldOpen[k]) return;
@@ -94,6 +106,16 @@
         </svg>
       </button>
     {/each}
+    <button class="world" disabled={!workshopOpen} onclick={openWorkshop} aria-label="Funkis Werkstatt">
+      <svg viewBox="-30 -30 60 60">
+        <circle r="26" fill={workshopOpen ? '#c9884a' : '#46507e'} />
+        {#if workshopOpen}
+          <g transform="rotate(-35)"><rect x="-2.5" y="-4" width="5" height="20" rx="2" fill="#6b4a2e" /><path d="M-11 -12 H11 V-3 H-11 Z" fill="#e8ecff" /></g>
+        {:else}
+          <g fill="#c9cde8"><path d="M-7 -1 V-7 A7 7 0 0 1 7 -7 V-1" stroke="#c9cde8" stroke-width="3.5" fill="none" /><rect x="-10" y="-2" width="20" height="15" rx="3" /></g>
+        {/if}
+      </svg>
+    </button>
   </nav>
 
   <div class="nodes">

@@ -1,5 +1,5 @@
 <script lang="ts">
-  type Name = 'home' | 'speaker' | 'play' | 'next' | 'lock' | 'plus' | 'brush' | 'back' | 'retry' | 'bulb';
+  type Name = 'home' | 'speaker' | 'play' | 'next' | 'lock' | 'plus' | 'brush' | 'back' | 'retry' | 'bulb' | 'check' | 'trash' | 'hammer';
   let { name }: { name: Name } = $props();
 </script>
 
@@ -22,6 +22,14 @@
     <path d="M0 -18 A12 12 0 0 1 7 4 Q5 6 5 9 H-5 Q-5 6 -7 4 A12 12 0 0 1 0 -18 Z" fill="currentColor" />
     <rect x="-5" y="11" width="10" height="4" rx="2" fill="currentColor" />
     <path d="M-3 17 H3" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+  {:else if name === 'check'}
+    <path d="M-15 1 L-4 12 L16 -12" stroke="currentColor" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  {:else if name === 'trash'}
+    <path d="M-14 -10 H14 M-5 -10 V-15 H5 V-10" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M-11 -5 H11 L9 16 H-9 Z" fill="currentColor" />
+  {:else if name === 'hammer'}
+    <rect x="-3" y="-6" width="6" height="24" rx="2" fill="#c9884a" transform="rotate(-35)" />
+    <path d="M-14 -14 L2 -20 L8 -6 L-8 0 Z" fill="currentColor" transform="rotate(-35)" />
   {:else if name === 'lock'}
     <path d="M-8 -2 V-9 A8 8 0 0 1 8 -9 V-2" stroke="currentColor" stroke-width="4" fill="none" />
     <rect x="-12" y="-3" width="24" height="18" rx="4" fill="currentColor" />
